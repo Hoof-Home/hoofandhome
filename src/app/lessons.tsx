@@ -120,6 +120,29 @@ function YardLessons() {
 
   return (
     <Screen>
+      <Section title="Booked lessons">
+        {booked.length === 0 ? (
+          <Empty icon="user-check" text="No lessons booked yet." />
+        ) : (
+          <Card style={{ paddingVertical: 0 }}>
+            {booked.map((l, i) => {
+              const who = db.users.find((u) => u.id === l.booking!.ownerId);
+              const horse = db.horses.find((h) => h.id === l.booking!.horseId);
+              return (
+                <ListItem
+                  key={l.id}
+                  last={i === booked.length - 1}
+                  title={`${relativeDay(l.date)} · ${lessonLabel(l.time)}`}
+                  subtitle={[who?.name, horse?.name, l.booking!.notes].filter(Boolean).join(' · ')}
+                  onPress={() => setDate(l.date)}
+                  right={l.booking!.invoiced ? <Pill tone="moss" label="Invoiced" /> : undefined}
+                />
+              );
+            })}
+          </Card>
+        )}
+      </Section>
+
       <Card tone="moss" style={{ marginBottom: space.lg }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>
@@ -186,29 +209,6 @@ function YardLessons() {
             disabled={!dayLessons.some((l) => !l.booking)}
           />
         </Row>
-      </Section>
-
-      <Section title="Booked lessons">
-        {booked.length === 0 ? (
-          <Empty icon="user-check" text="No lessons booked yet." />
-        ) : (
-          <Card style={{ paddingVertical: 0 }}>
-            {booked.map((l, i) => {
-              const who = db.users.find((u) => u.id === l.booking!.ownerId);
-              const horse = db.horses.find((h) => h.id === l.booking!.horseId);
-              return (
-                <ListItem
-                  key={l.id}
-                  last={i === booked.length - 1}
-                  title={`${relativeDay(l.date)} · ${lessonLabel(l.time)}`}
-                  subtitle={[who?.name, horse?.name, l.booking!.notes].filter(Boolean).join(' · ')}
-                  onPress={() => setDate(l.date)}
-                  right={l.booking!.invoiced ? <Pill tone="moss" label="Invoiced" /> : undefined}
-                />
-              );
-            })}
-          </Card>
-        )}
       </Section>
     </Screen>
   );
