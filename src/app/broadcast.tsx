@@ -6,9 +6,10 @@ import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
 import { today, uid } from '@/data/util';
 import { space } from '@/theme';
+import { only } from '@/components/guards';
 
 /** Yard owner messages every livery at once, or a chosen few. */
-export default function Broadcast() {
+function Broadcast() {
   const { db, mutate } = useStore();
   const me = useMe();
   const owners = db.users.filter((u) => u.role === 'owner');
@@ -69,3 +70,5 @@ export default function Broadcast() {
     </>
   );
 }
+
+export default only(['yard'], Broadcast);

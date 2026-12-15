@@ -24,10 +24,12 @@ Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the 
 - Book 30-minute lessons in the indoor arena. Times other people have booked show as taken. Pick a day, choose any open time on the hour or half past, choose a horse and add a note. You can cancel later, and the yard is told either way.
 - Request extra services, such as rug changes, clipping or holding for the farrier.
 - Message the yard team, and read the yard noticeboard.
+- Tell the yard: ask for a horse to be kept in, a haynet in the morning or evening, or something else (a short note). The owner is told when the yard marks it done or not done.
+- Notifications (bell on the home screen, and pushed to the phone): new lesson times to book, answers to requests, and vaccination reminders 30 and 14 days before a booster is due, 48 and 24 hours before, then every day while it's overdue.
 - See their account: a running statement of invoices and payments, with the balance after each.
 
 **Yard owners**
-- Today dashboard showing horses under vet care, vaccinations due, service requests, the week ahead and the noticeboard.
+- Today dashboard. "Needs attention" lists owner requests (with Done / Not done, which notify the owner), overdue vaccinations and service requests. Below that: horses under vet care, vaccinations due soon, the week ahead and the noticeboard.
 - Yard view with a stable map, turnout fields (including resting fields), turnout routines and livery clients.
 - Message one owner, or several or all of them at once. Each person receives it in their own private conversation.
 - Post updates to the noticeboard (pinned or not).
@@ -36,7 +38,12 @@ Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the 
 - Lesson diary: tap half-hour times to offer them as lessons, repeat a day's times weekly for the next 4 weeks, and see who has booked. Cancelling a booked lesson messages the owner.
 - Raise invoices. Livery charges come from your monthly livery prices, and requested services and booked lessons can be pulled straight in. Then send the invoice and record payments.
 - See a running tally for each owner and the total owed to the yard.
+- Opening lesson times notifies every horse owner (times added in one go are sent as one notification).
 - Settings: yard details, arenas and opening hours, monthly livery prices, lesson price, instructor and lesson arena, and the services price list.
+
+**Yard staff**
+- The same Today, Yard and Diary screens, and full horse care details. Staff can't see passports, vaccinations, billing or messages, and can't plan lessons, arenas or events.
+- Answer owner requests with Done / Not done, and post noticeboard updates.
 
 ## Try it
 
@@ -79,6 +86,6 @@ Checks: `npm run typecheck`.
 
 1. **Real accounts and shared data.** Right now each device keeps its own copy of the data. Connect a backend such as [Supabase](https://supabase.com), which provides sign-in, a database and file storage for passport photos and has a free tier. That way the yard and its owners see the same information. All data access goes through `src/data/store.tsx`, so that file is where the backend gets connected.
 2. **Inviting liveries.** Yard owners send an invite link, and horse owners sign up and join that yard.
-3. **Notifications.** Push alerts for new messages, invoices, bookings and vet-care changes.
+3. **Push from a server.** Notifications are already worked out in `src/data/notify.ts` and shown on the device signed in. With the backend, the same rules run on the server and send through [Expo push notifications](https://docs.expo.dev/push-notifications/overview/), so the yard opening lessons reaches every owner's phone. Messages and invoices can be added to the same system.
 4. **Online payments.** For example Stripe or GoCardless, so invoices can be paid in the app.
 5. **App stores.** Build and submit with [EAS](https://docs.expo.dev/eas/) (`npx eas-cli build`). This needs an Apple Developer account (£79/year) and a Google Play account ($25, paid once).

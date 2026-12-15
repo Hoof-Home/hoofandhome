@@ -6,10 +6,11 @@ import { useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
 import type { EventKind, YardEvent } from '@/data/types';
 import { addDays, formatDate, today, uid } from '@/data/util';
+import { only } from '@/components/guards';
 
 const KINDS = ['Competition', 'Clinic', 'Social', 'Yard'] as const;
 
-export default function EditEvent() {
+function EditEvent() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { db, mutate, me } = useStore();
   const existing = db.events.find((e) => e.id === id);
@@ -87,3 +88,5 @@ export default function EditEvent() {
     </>
   );
 }
+
+export default only(['yard'], EditEvent);

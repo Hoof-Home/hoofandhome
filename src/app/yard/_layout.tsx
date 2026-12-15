@@ -7,15 +7,17 @@ export default function YardLayout() {
   const unread = me
     ? db.users.filter((u) => u.role === 'owner').reduce((s, u) => s + unreadCount(db, u.id, 'yard', me.id), 0)
     : 0;
+  // Staff look after the horses; messaging owners and billing stay with the yard owner.
+  const staff = me?.role === 'staff';
   return (
     <RoleTabs
-      role="yard"
+      roles={['yard', 'staff']}
       tabs={[
         { name: 'index', title: 'Today', icon: 'sun', headerShown: false },
         { name: 'yard', title: 'Yard', icon: 'grid' },
         { name: 'diary', title: 'Diary', icon: 'calendar' },
-        { name: 'messages', title: 'Messages', icon: 'message-circle', badge: unread },
-        { name: 'billing', title: 'Billing', icon: 'credit-card' },
+        { name: 'messages', title: 'Messages', icon: 'message-circle', badge: unread, hidden: staff },
+        { name: 'billing', title: 'Billing', icon: 'credit-card', hidden: staff },
       ]}
     />
   );

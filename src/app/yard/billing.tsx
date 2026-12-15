@@ -6,8 +6,9 @@ import { Button, Card, Empty, ListItem, PersonAvatar, Pill, Row, Screen, Section
 import { useStore } from '@/data/store';
 import { balance, formatDate, invoiceOutstanding, invoiceTotal, money, today } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
+import { only } from '@/components/guards';
 
-export default function Billing() {
+function Billing() {
   const { db, mutate } = useStore();
   const owners = db.users.filter((u) => u.role === 'owner');
   const total = owners.reduce((s, o) => s + Math.max(0, balance(db, o.id)), 0);
@@ -125,3 +126,5 @@ export default function Billing() {
     </Screen>
   );
 }
+
+export default only(['yard'], Billing);

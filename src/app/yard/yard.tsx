@@ -214,7 +214,9 @@ function Turnout() {
 }
 
 function Liveries() {
-  const { db } = useStore();
+  const { db, me } = useStore();
+  // Staff see who owns which horse, but not accounts.
+  const staff = me?.role === 'staff';
   const owners = db.users.filter((u) => u.role === 'owner');
   return (
     <>
@@ -222,14 +224,20 @@ function Liveries() {
         const horses = db.horses.filter((h) => h.ownerId === o.id);
         const bal = balance(db, o.id);
         return (
-          <Card key={o.id} onPress={() => router.push(`/client/${o.id}`)} style={{ marginBottom: space.md }}>
+          <Card key={o.id} onPress={staff ? undefined : () => router.push(`/client/${o.id}`)} style={{ marginBottom: space.md }}>
             <Row gap={space.md}>
               <PersonAvatar name={o.name} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>{o.name}</Text>
                 <Small>{horses.map((h) => h.name).join(', ') || 'No horses'}</Small>
               </View>
-              {bal > 0.005 ? <Pill tone="saddle" label={`${money(bal)} due`} /> : <Pill tone="moss" label="Settled" />}
+              {staff ? (
+                <Small>{o.phone}</Small>
+              ) : bal > 0.005 ? (
+                <Pill tone="saddle" label={`${money(bal)} due`} />
+              ) : (
+                <Pill tone="moss" label="Settled" />
+              )}
             </Row>
           </Card>
         );

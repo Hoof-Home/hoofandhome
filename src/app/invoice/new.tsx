@@ -7,6 +7,7 @@ import { useMe, useStore } from '@/data/store';
 import type { InvoiceLine } from '@/data/types';
 import { addDays, formatDate, lessonLabel, money, today, uid } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
+import { only } from '@/components/guards';
 
 function nextNumber(numbers: string[]): string {
   const parsed = numbers.map((n) => n.match(/^(.*?)(\d+)$/)).filter(Boolean) as RegExpMatchArray[];
@@ -16,7 +17,7 @@ function nextNumber(numbers: string[]): string {
 }
 
 /** Yard owner raises an invoice: pick the owner, add lines (or pull in requested services), then send. */
-export default function NewInvoice() {
+function NewInvoice() {
   const params = useLocalSearchParams<{ ownerId?: string }>();
   const { db, mutate } = useStore();
   const me = useMe();
@@ -245,3 +246,5 @@ export default function NewInvoice() {
     </>
   );
 }
+
+export default only(['yard'], NewInvoice);

@@ -1,4 +1,5 @@
-export type Role = 'yard' | 'owner';
+/** yard: the yard owner. staff: yard staff, who see horse care but not passports, vaccinations or money. */
+export type Role = 'yard' | 'staff' | 'owner';
 
 export type User = {
   id: string;
@@ -132,6 +133,22 @@ export type Thread = {
 
 export type Service = { id: string; name: string; price: number; unit: string };
 
+/** A quick day-to-day ask from an owner: keep the horse in, a haynet morning or evening, or a short note. */
+export type CareRequest = {
+  id: string;
+  ownerId: string;
+  horseId: string;
+  date: string;
+  keepIn: boolean;
+  haynetAM: boolean;
+  haynetPM: boolean;
+  other?: string;
+  at: string;
+  status: 'Sent' | 'Done' | 'Not done';
+  handledBy?: string;
+  handledAt?: string;
+};
+
 export type ServiceRequest = {
   id: string;
   ownerId: string;
@@ -179,6 +196,21 @@ export type Yard = {
 };
 
 /** A 30-minute lesson slot the yard has opened, starting on the hour or half past. Booked once a horse owner takes it. */
+/** A notification for one person: shown in their inbox and pushed to their phone. */
+export type AppNotification = {
+  id: string;
+  userId: string;
+  kind: 'lessons' | 'vaccination' | 'request';
+  key: string; // stops the same reminder being sent twice
+  title: string;
+  body: string;
+  at: string;
+  href?: string;
+  read: boolean;
+  delivered: boolean; // pushed to the device (or shown as a banner on web)
+  dates?: string[]; // lesson alerts: the days that gained new times
+};
+
 export type Lesson = {
   id: string;
   date: string; // YYYY-MM-DD
@@ -202,6 +234,8 @@ export type DB = {
   visits: Visit[];
   bookings: Booking[];
   lessons: Lesson[];
+  notifications: AppNotification[];
+  careRequests: CareRequest[];
   events: YardEvent[];
   updates: Update[];
   threads: Thread[];

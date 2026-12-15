@@ -7,7 +7,7 @@ export default function OwnerLayout() {
   const unread = me ? unreadCount(db, me.id, 'owner', me.id) : 0;
   return (
     <RoleTabs
-      role="owner"
+      roles={['owner']}
       tabs={[
         { name: 'index', title: 'Home', icon: 'home', headerShown: false },
         { name: 'horses', title: 'My horses', icon: 'heart' },

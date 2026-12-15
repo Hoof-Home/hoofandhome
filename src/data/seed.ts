@@ -1,7 +1,15 @@
 import type { Booking, DB, Horse, Lesson } from './types';
 import { addDays, parseDate, today } from './util';
 
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
+
+export const STAFF_USER = {
+  id: 'u_staff',
+  role: 'staff' as const,
+  name: 'Tom Reed',
+  email: 'tom@willowbrook.example',
+  phone: '07700 900150',
+};
 
 export const SEED_ARENAS = ['Indoor arena', 'Outdoor arena', 'Isolation arena'];
 
@@ -88,6 +96,7 @@ export function seed(): DB {
     },
     users: [
       { id: 'u_yard', role: 'yard', name: 'Harriet Ashby', email: 'harriet@willowbrook.example', phone: '07700 900100' },
+      STAFF_USER,
       {
         id: 'u_olivia',
         role: 'owner',
@@ -147,7 +156,7 @@ export function seed(): DB {
           notes: 'Tack in locker 3',
         },
         quirks: 'Hates the clippers near her ears. Good to catch with a treat. Loads first time.',
-        vaccinations: [{ id: 'v1', type: 'Equine flu & tetanus', date: d(-320), nextDue: d(45), vet: 'Ashby Equine Vets' }],
+        vaccinations: [{ id: 'v1', type: 'Equine flu & tetanus', date: d(-351), nextDue: d(14), vet: 'Ashby Equine Vets' }],
         training: [
           { id: 't1', date: d(-1), type: 'Flatwork', minutes: 45, notes: 'Lovely contact in canter' },
           { id: 't2', date: d(-3), type: 'Hack', minutes: 60, notes: 'Bridleway loop' },
@@ -396,6 +405,21 @@ export function seed(): DB {
       { id: 'sv6', name: 'Extra hay net', price: 4, unit: 'each' },
     ],
     lessons: seedLessons(t),
+    notifications: [],
+    careRequests: [
+      {
+        id: 'cr1',
+        ownerId: 'u_olivia',
+        horseId: 'h_pip',
+        date: t,
+        keepIn: true,
+        haynetAM: false,
+        haynetPM: true,
+        other: 'Rain sheet on if he does go out',
+        at: ts(0, 7, 40),
+        status: 'Sent',
+      },
+    ],
     serviceRequests: [
       {
         id: 'sr1',

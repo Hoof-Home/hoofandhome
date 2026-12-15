@@ -5,9 +5,10 @@ import { Button, Card, Empty, KeyValue, Row, Screen, Section, Spacer } from '@/c
 import { useStore } from '@/data/store';
 import { balance } from '@/data/util';
 import { space } from '@/theme';
+import { only } from '@/components/guards';
 
 /** The yard owner's view of one livery client. */
-export default function Client() {
+function Client() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { db } = useStore();
   const owner = db.users.find((u) => u.id === id);
@@ -52,3 +53,5 @@ export default function Client() {
     </>
   );
 }
+
+export default only(['yard'], Client);

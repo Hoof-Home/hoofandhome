@@ -22,7 +22,17 @@ import { Body, Card, Empty, Eyebrow, Heading, HorseAvatar, Icon, IconName, ListI
 
 /* ---------- Brand header for the home tabs ---------- */
 
-export function BrandHeader({ greeting, subtitle, onAvatar }: { greeting: string; subtitle: string; onAvatar?: () => void }) {
+export function BrandHeader({
+  greeting,
+  subtitle,
+  onAvatar,
+  bell,
+}: {
+  greeting: string;
+  subtitle: string;
+  onAvatar?: () => void;
+  bell?: { count: number; onPress: () => void };
+}) {
   return (
     <View style={{ marginBottom: space.xl }}>
       <Row style={{ justifyContent: 'space-between', marginBottom: space.lg }}>
@@ -30,11 +40,36 @@ export function BrandHeader({ greeting, subtitle, onAvatar }: { greeting: string
           <Image source={require('../../assets/mark-forest.png')} style={{ width: 26, height: 26 }} resizeMode="contain" />
           <Text style={{ fontFamily: fonts.sansMedium, letterSpacing: 4, fontSize: 13, color: colors.forest }}>HOOF & HOME</Text>
         </Row>
-        {onAvatar && (
-          <Pressable onPress={onAvatar} hitSlop={10}>
-            <Icon name="settings" color={colors.forestSoft} />
-          </Pressable>
-        )}
+        <Row gap={18}>
+          {bell && (
+            <Pressable onPress={bell.onPress} hitSlop={10} accessibilityLabel={`Notifications, ${bell.count} unread`}>
+              <Icon name="bell" color={colors.forestSoft} />
+              {bell.count > 0 && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: -6,
+                    right: -8,
+                    minWidth: 17,
+                    height: 17,
+                    paddingHorizontal: 4,
+                    borderRadius: 9,
+                    backgroundColor: colors.saddle,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text style={{ fontFamily: fonts.sansBold, fontSize: 10, color: colors.cream }}>{bell.count}</Text>
+                </View>
+              )}
+            </Pressable>
+          )}
+          {onAvatar && (
+            <Pressable onPress={onAvatar} hitSlop={10}>
+              <Icon name="settings" color={colors.forestSoft} />
+            </Pressable>
+          )}
+        </Row>
       </Row>
       <Title>{greeting}</Title>
       <Body muted>{subtitle}</Body>
@@ -112,7 +147,8 @@ export type AgendaItem = {
   onPress?: () => void;
 };
 
-export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string }): AgendaItem[] {
+export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string; yardView?: 'yard' | 'staff' }): AgendaItem[] {
+  const canManage = !opts.ownerId && opts.yardView !== 'staff';
   const horseOk = (id?: string) => !opts.horseIds || (!!id && opts.horseIds.includes(id));
   const horseName = (id?: string) => db.horses.find((h) => h.id === id)?.name;
   const items: AgendaItem[] = [];
@@ -169,9 +205,9 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string 
       title: `${first.arena} · ${hourLabel(first.hour)}–${hourLabel(end)}`,
       subtitle: opts.ownerId ? `Unavailable · ${first.note ?? 'Yard use'}` : (first.note ?? 'Blocked'),
       tone: 'oat',
-      onPress: opts.ownerId
-        ? undefined
-        : () => router.push({ pathname: '/booking', params: { date: first.date, arena: first.arena } }),
+      onPress: canManage
+        ? () => router.push({ pathname: '/booking', params: { date: first.date, arena: first.arena } })
+        : undefined,
     });
     i = j;
   }
@@ -187,7 +223,7 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string 
       title: `Lesson · ${lessonLabel(l.time)}`,
       subtitle: [opts.ownerId ? db.yard.instructor : who, horseName(l.booking.horseId)].filter(Boolean).join(' · '),
       tone: 'forest',
-      onPress: () => router.push({ pathname: '/lessons', params: { date: l.date } }),
+      onPress: opts.yardView === 'staff' ? undefined : () => router.push({ pathname: '/lessons', params: { date: l.date } }),
     });
   }
   return items.sort((a, b) => (a.date + a.sortKey < b.date + b.sortKey ? -1 : 1));

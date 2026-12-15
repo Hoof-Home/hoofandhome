@@ -3,18 +3,21 @@ import { Image, ImageBackground, Text } from 'react-native';
 
 import { Body, Card, Eyebrow, Heading, ListItem, PersonAvatar, Screen, Small, Spacer } from '@/components/ui';
 import { useStore } from '@/data/store';
+import type { Role } from '@/data/types';
+import { homeFor } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
 
 export default function Welcome() {
   const { db, me, signIn } = useStore();
-  if (me) return <Redirect href={me.role === 'yard' ? '/yard' : '/owner'} />;
+  if (me) return <Redirect href={homeFor(me.role)} />;
 
   const yardUser = db.users.find((u) => u.role === 'yard');
   const owners = db.users.filter((u) => u.role === 'owner');
+  const staff = db.users.filter((u) => u.role === 'staff');
 
-  const go = (id: string, role: string) => {
+  const go = (id: string, role: Role) => {
     signIn(id);
-    router.replace(role === 'yard' ? '/yard' : '/owner');
+    router.replace(homeFor(role));
   };
 
   return (
@@ -48,7 +51,10 @@ export default function Welcome() {
       <Card tone="moss">
         <Eyebrow>Demo</Eyebrow>
         <Spacer h={6} />
-        <Body>Try the app as the yard owner or as one of the liveries at {db.yard.name}. Changes are saved on this device.</Body>
+        <Body>
+          Try the app as the yard owner, a member of staff, or one of the liveries at {db.yard.name}. Changes are saved on this
+          device.
+        </Body>
       </Card>
       <Spacer h={space.xl} />
 
@@ -64,6 +70,25 @@ export default function Welcome() {
             onPress={() => go(yardUser.id, 'yard')}
           />
         </Card>
+      )}
+      {staff.length > 0 && (
+        <>
+          <Spacer h={space.xl} />
+          <Heading>I work at the yard</Heading>
+          <Spacer h={space.sm} />
+          <Card style={{ paddingVertical: 0 }}>
+            {staff.map((s, i) => (
+              <ListItem
+                key={s.id}
+                last={i === staff.length - 1}
+                title={s.name}
+                subtitle="Yard staff · horse care, no passports, vaccinations or billing"
+                left={<PersonAvatar name={s.name} />}
+                onPress={() => go(s.id, 'staff')}
+              />
+            ))}
+          </Card>
+        </>
       )}
       <Spacer h={space.xl} />
 

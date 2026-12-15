@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { DayStrip } from '@/components/shared';
 import { Card, Chips, Field, Icon, Screen, Small, confirm } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
-import { addDays, formatDate, hourLabel, today, uid } from '@/data/util';
+import { addDays, formatDate, hourLabel, homeFor, today, uid } from '@/data/util';
 import { colors, fonts, radius, space } from '@/theme';
 
 const KINDS = ['Hired out', 'Maintenance', 'Yard use'];
@@ -24,7 +24,7 @@ export default function Booking() {
   const [kind, setKind] = useState(KINDS[0]);
   const [details, setDetails] = useState('');
 
-  if (me.role !== 'yard') return <Redirect href="/owner" />;
+  if (me.role !== 'yard') return <Redirect href={homeFor(me.role)} />;
 
   const isLessonArena = arena === db.yard.lessonArena;
   const hours = Array.from({ length: db.yard.arenaCloseHour - db.yard.arenaOpenHour }, (_, i) => db.yard.arenaOpenHour + i);

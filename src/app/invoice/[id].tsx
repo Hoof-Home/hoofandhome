@@ -23,10 +23,11 @@ import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
 import { formatDate, invoiceOutstanding, invoicePaid, invoiceTotal, money, today, uid } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
+import { only } from '@/components/guards';
 
 const METHODS = ['Bank transfer', 'Card', 'Cash', 'Standing order'] as const;
 
-export default function InvoiceDetail() {
+function InvoiceDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { db, mutate } = useStore();
   const me = useMe();
@@ -196,3 +197,5 @@ export default function InvoiceDetail() {
     </>
   );
 }
+
+export default only(['yard', 'owner'], InvoiceDetail);

@@ -7,6 +7,7 @@ import { goBack } from '@/data/nav';
 import type { Horse, LiveryType } from '@/data/types';
 import { uid } from '@/data/util';
 import { space } from '@/theme';
+import { only } from '@/components/guards';
 
 const SEXES = ['Mare', 'Gelding', 'Stallion', 'Filly', 'Colt'] as const;
 const LIVERIES = ['Full', 'Part', 'DIY', 'Grass', 'Retirement'] as const;
@@ -35,7 +36,7 @@ function blankHorse(ownerId: string): Horse {
 }
 
 /** Add a new horse, or edit every detail of an existing one. */
-export default function EditHorse() {
+function EditHorse() {
   const { id, vet } = useLocalSearchParams<{ id?: string; vet?: string }>();
   const { db, mutate } = useStore();
   const me = useMe();
@@ -194,3 +195,5 @@ export default function EditHorse() {
     </>
   );
 }
+
+export default only(['yard', 'owner'], EditHorse);

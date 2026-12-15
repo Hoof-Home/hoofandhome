@@ -29,6 +29,12 @@
       "expo-router",
       "expo-font",
       [
+        "expo-notifications",
+        {
+          "color": "#1B3526"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Hoof & Home uses your photos so you can add passport pages and vaccination records."

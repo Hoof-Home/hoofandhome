@@ -52,6 +52,9 @@ export default function HorseProfile() {
 
   const isOwner = horse.ownerId === me.id;
   const canEdit = isOwner || me.role === 'yard';
+  // Yard staff see everything about a horse's care, but not its passport or vaccinations.
+  const staff = me.role === 'staff';
+  const docs = staff ? horse.documents.filter((x) => x.kind !== 'passport' && x.kind !== 'vaccination') : horse.documents;
   const owner = db.users.find((u) => u.id === horse.ownerId);
   const stable = db.stables.find((s) => s.id === horse.stableId);
   const paddock = db.paddocks.find((p) => p.id === horse.paddockId);
@@ -166,8 +169,8 @@ export default function HorseProfile() {
             <KeyValue label="Markings" value={horse.markings} />
             <KeyValue label="Born" value={`${horse.yearOfBirth} (${ageFrom(horse.yearOfBirth)} yrs)`} />
             <KeyValue label="Height" value={`${horse.heightHands} hh`} />
-            <KeyValue label="Microchip" value={horse.microchip} />
-            <KeyValue label="Passport no." value={horse.passportNumber} last />
+            <KeyValue label="Microchip" value={horse.microchip} last={staff} />
+            {!staff && <KeyValue label="Passport no." value={horse.passportNumber} last />}
           </Card>
         </Section>
 
@@ -243,76 +246,80 @@ export default function HorseProfile() {
           )}
         </Section>
 
-        <Section title="Vaccinations" action={canEdit ? { label: 'Add', onPress: () => record('vaccination') } : undefined}>
-          {horse.vaccinations.length === 0 ? (
-            <Empty icon="shield" text="No vaccinations recorded." />
-          ) : (
-            <Card style={{ paddingVertical: 0 }}>
-              {horse.vaccinations.map((v, i) => {
-                const overdue = !!v.nextDue && v.nextDue < t;
-                const soon = !!v.nextDue && !overdue && v.nextDue <= addDays(t, 60);
-                return (
-                  <ListItem
-                    key={v.id}
-                    last={i === horse.vaccinations.length - 1}
-                    title={v.type}
-                    subtitle={`Given ${formatDate(v.date, { year: true })}${v.vet ? ` · ${v.vet}` : ''}`}
-                    right={
-                      v.nextDue ? (
-                        <Pill
-                          tone={overdue ? 'rose' : soon ? 'saddle' : 'moss'}
-                          label={overdue ? 'Overdue' : `Due ${formatDate(v.nextDue, { weekday: false, year: true })}`}
-                        />
-                      ) : undefined
-                    }
-                  />
-                );
-              })}
-            </Card>
-          )}
-        </Section>
+        {!staff && (
+          <Section title="Vaccinations" action={canEdit ? { label: 'Add', onPress: () => record('vaccination') } : undefined}>
+            {horse.vaccinations.length === 0 ? (
+              <Empty icon="shield" text="No vaccinations recorded." />
+            ) : (
+              <Card style={{ paddingVertical: 0 }}>
+                {horse.vaccinations.map((v, i) => {
+                  const overdue = !!v.nextDue && v.nextDue < t;
+                  const soon = !!v.nextDue && !overdue && v.nextDue <= addDays(t, 60);
+                  return (
+                    <ListItem
+                      key={v.id}
+                      last={i === horse.vaccinations.length - 1}
+                      title={v.type}
+                      subtitle={`Given ${formatDate(v.date, { year: true })}${v.vet ? ` · ${v.vet}` : ''}`}
+                      right={
+                        v.nextDue ? (
+                          <Pill
+                            tone={overdue ? 'rose' : soon ? 'saddle' : 'moss'}
+                            label={overdue ? 'Overdue' : `Due ${formatDate(v.nextDue, { weekday: false, year: true })}`}
+                          />
+                        ) : undefined
+                      }
+                    />
+                  );
+                })}
+              </Card>
+            )}
+          </Section>
+        )}
 
-        <Section
-          title="Passport & documents"
-          action={canEdit ? { label: 'Upload', onPress: () => record('document') } : undefined}
-        >
-          {horse.documents.length === 0 ? (
-            <Empty icon="file" text="Add photos of the passport, vaccination card and insurance." />
-          ) : (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              {horse.documents.map((doc) => (
-                <Pressable
-                  key={doc.id}
-                  onPress={() => doc.image && setViewing(doc.image)}
-                  style={{
-                    width: '48%',
-                    backgroundColor: colors.paper,
-                    borderRadius: radius.md,
-                    borderWidth: 0.5,
-                    borderColor: colors.stone,
-                    overflow: 'hidden',
-                  }}
-                >
-                  {doc.image ? (
-                    <Image source={{ uri: doc.image }} style={{ width: '100%', height: 110 }} resizeMode="cover" />
-                  ) : (
-                    <View style={{ height: 110, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.oat }}>
-                      <Icon name="file-text" size={28} color={colors.faint} />
+        {(!staff || docs.length > 0) && (
+          <Section
+            title={staff ? 'Documents' : 'Passport & documents'}
+            action={canEdit ? { label: 'Upload', onPress: () => record('document') } : undefined}
+          >
+            {docs.length === 0 ? (
+              <Empty icon="file" text="Add photos of the passport, vaccination card and insurance." />
+            ) : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                {docs.map((doc) => (
+                  <Pressable
+                    key={doc.id}
+                    onPress={() => doc.image && setViewing(doc.image)}
+                    style={{
+                      width: '48%',
+                      backgroundColor: colors.paper,
+                      borderRadius: radius.md,
+                      borderWidth: 0.5,
+                      borderColor: colors.stone,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {doc.image ? (
+                      <Image source={{ uri: doc.image }} style={{ width: '100%', height: 110 }} resizeMode="cover" />
+                    ) : (
+                      <View style={{ height: 110, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.oat }}>
+                        <Icon name="file-text" size={28} color={colors.faint} />
+                      </View>
+                    )}
+                    <View style={{ padding: space.sm }}>
+                      <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink }} numberOfLines={1}>
+                        {doc.title}
+                      </Text>
+                      <Small>
+                        {DOC_LABEL[doc.kind]} · {formatDate(doc.date, { weekday: false, year: true })}
+                      </Small>
                     </View>
-                  )}
-                  <View style={{ padding: space.sm }}>
-                    <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink }} numberOfLines={1}>
-                      {doc.title}
-                    </Text>
-                    <Small>
-                      {DOC_LABEL[doc.kind]} · {formatDate(doc.date, { weekday: false, year: true })}
-                    </Small>
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-          )}
-        </Section>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+          </Section>
+        )}
 
         <Section
           title="Training & exercise"
@@ -343,23 +350,27 @@ export default function HorseProfile() {
           )}
         </Section>
 
-        {me.role === 'yard' && owner && (
+        {(me.role === 'yard' || staff) && owner && (
           <Section title="Owner">
             <Card style={{ paddingVertical: 0 }}>
               <ListItem
                 title={owner.name}
                 subtitle={`${owner.phone} · ${owner.email}`}
-                onPress={() => router.push(`/client/${owner.id}`)}
+                onPress={staff ? undefined : () => router.push(`/client/${owner.id}`)}
               />
               <ListItem last title="Emergency contact" subtitle={owner.emergencyContact || 'Not given'} />
             </Card>
-            <Spacer h={space.sm} />
-            <Button
-              variant="secondary"
-              icon="message-circle"
-              label={`Message ${owner.name.split(' ')[0]}`}
-              onPress={() => router.push(`/thread/${owner.id}`)}
-            />
+            {!staff && (
+              <>
+                <Spacer h={space.sm} />
+                <Button
+                  variant="secondary"
+                  icon="message-circle"
+                  label={`Message ${owner.name.split(' ')[0]}`}
+                  onPress={() => router.push(`/thread/${owner.id}`)}
+                />
+              </>
+            )}
           </Section>
         )}
 

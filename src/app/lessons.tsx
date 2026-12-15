@@ -19,13 +19,15 @@ import {
   Spacer,
   confirm,
 } from '@/components/ui';
+import { notifyLessonsAdded } from '@/data/notify';
 import { useMe, useStore } from '@/data/store';
 import type { DB, Lesson } from '@/data/types';
 import { addDays, formatDate, halfHours, lessonLabel, money, relativeDay, today, uid } from '@/data/util';
 import { colors, fonts, radius, space } from '@/theme';
+import { only } from '@/components/guards';
 
 /** Lessons: the yard owner opens 30-minute slots; horse owners book them. */
-export default function Lessons() {
+function Lessons() {
   const me = useMe();
   return (
     <>
@@ -85,6 +87,7 @@ function YardLessons() {
         () =>
           mutate((d) => {
             d.lessons.push({ id: uid('ls'), date, time });
+            notifyLessonsAdded(d, [date]);
           }),
         'Offer lesson',
       );
@@ -113,19 +116,27 @@ function YardLessons() {
     }
     mutate((d) => {
       if (existing) d.lessons = d.lessons.filter((l) => l.id !== existing.id);
-      else d.lessons.push({ id: uid('ls'), date, time });
+      else {
+        d.lessons.push({ id: uid('ls'), date, time });
+        notifyLessonsAdded(d, [date]);
+      }
     });
   };
 
   const repeatWeekly = (weeks: number) =>
     mutate((d) => {
       const open = d.lessons.filter((l) => l.date === date).map((l) => l.time);
+      const added = new Set<string>();
       for (let w = 1; w <= weeks; w++) {
         const target = addDays(date, 7 * w);
         for (const time of open) {
-          if (!d.lessons.some((l) => l.date === target && l.time === time)) d.lessons.push({ id: uid('ls'), date: target, time });
+          if (!d.lessons.some((l) => l.date === target && l.time === time)) {
+            d.lessons.push({ id: uid('ls'), date: target, time });
+            added.add(target);
+          }
         }
       }
+      notifyLessonsAdded(d, [...added]);
     });
 
   const clearDay = () =>
@@ -410,3 +421,5 @@ function OwnerLessons() {
     </Screen>
   );
 }
+
+export default only(['yard', 'owner'], Lessons);

@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { NotificationHost } from '@/components/NotificationHost';
 import { ConfirmHost } from '@/components/ui';
 import { StoreProvider, useStore } from '@/data/store';
 import { colors, fonts } from '@/theme';
@@ -39,6 +40,7 @@ export default function RootLayout() {
         <Gate>
           <AppStack />
           <ConfirmHost />
+          <NotificationHost />
         </Gate>
       </StoreProvider>
     </SafeAreaProvider>
@@ -53,6 +55,7 @@ const SIGNED_IN_ROUTES = [
   'horse/edit',
   'horse/record',
   'lessons',
+  'notifications',
   'thread/[id]',
   'invoice/[id]',
   'invoice/new',
@@ -61,6 +64,7 @@ const SIGNED_IN_ROUTES = [
   'client/[id]',
   'booking',
   'service-request',
+  'care-request',
   'profile',
   'broadcast',
   'notice',

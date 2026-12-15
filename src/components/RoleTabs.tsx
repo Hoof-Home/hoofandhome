@@ -9,11 +9,11 @@ import { colors, fonts } from '@/theme';
 
 import type { IconName } from './ui';
 
-export type TabDef = { name: string; title: string; icon: IconName; badge?: number; headerShown?: boolean };
+export type TabDef = { name: string; title: string; icon: IconName; badge?: number; headerShown?: boolean; hidden?: boolean };
 
-export function RoleTabs({ role, tabs }: { role: Role; tabs: TabDef[] }) {
+export function RoleTabs({ roles, tabs }: { roles: Role[]; tabs: TabDef[] }) {
   const { me } = useStore();
-  if (!me || me.role !== role) return <Redirect href="/" />;
+  if (!me || !roles.includes(me.role)) return <Redirect href="/" />;
 
   return (
     <Tabs
@@ -40,6 +40,7 @@ export function RoleTabs({ role, tabs }: { role: Role; tabs: TabDef[] }) {
           name={t.name}
           options={{
             title: t.title,
+            href: t.hidden ? null : undefined,
             headerShown: t.headerShown ?? true,
             tabBarBadge: t.badge ? t.badge : undefined,
             tabBarIcon: ({ color, size }) => <Feather name={t.icon} color={String(color)} size={size - 2} />,

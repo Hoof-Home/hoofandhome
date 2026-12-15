@@ -6,9 +6,10 @@ import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
 import { money, today, uid } from '@/data/util';
 import { colors } from '@/theme';
+import { only } from '@/components/guards';
 
 /** Horse owners ask the yard for extras; the yard confirms them and can add them to an invoice. */
-export default function ServiceRequest() {
+function ServiceRequest() {
   const { db, mutate } = useStore();
   const me = useMe();
   const horses = db.horses.filter((h) => h.ownerId === me.id);
@@ -95,3 +96,5 @@ export default function ServiceRequest() {
     </>
   );
 }
+
+export default only(['owner'], ServiceRequest);

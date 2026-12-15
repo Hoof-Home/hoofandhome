@@ -5,8 +5,9 @@ import { Button, Card, ListItem, PersonAvatar, Screen, Spacer } from '@/componen
 import { useMe, useStore } from '@/data/store';
 import { formatTime, unreadCount } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
+import { only } from '@/components/guards';
 
-export default function YardMessages() {
+function YardMessages() {
   const { db } = useStore();
   const me = useMe();
   const owners = db.users
@@ -56,3 +57,5 @@ export default function YardMessages() {
     </Screen>
   );
 }
+
+export default only(['yard'], YardMessages);

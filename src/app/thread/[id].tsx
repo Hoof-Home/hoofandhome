@@ -3,9 +3,10 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { ThreadView } from '@/components/ThreadView';
 import { IconButton } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
+import { only } from '@/components/guards';
 
 /** A conversation, keyed by the horse owner's id. */
-export default function ThreadScreen() {
+function ThreadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { db } = useStore();
   const me = useMe();
@@ -26,3 +27,5 @@ export default function ThreadScreen() {
     </>
   );
 }
+
+export default only(['yard', 'owner'], ThreadScreen);

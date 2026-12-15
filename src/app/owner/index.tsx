@@ -1,15 +1,18 @@
 import { router } from 'expo-router';
 
 import { BalanceCard, BrandHeader, HorseCard, Noticeboard, UpcomingList, agendaFor, greeting } from '@/components/shared';
-import { Button, Row, Screen, Section, Spacer } from '@/components/ui';
+import { Button, Card, ListItem, Pill, Row, Screen, Section, Spacer } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
-import { balance } from '@/data/util';
+import { balance, careLabel, relativeDay, today } from '@/data/util';
 import { space } from '@/theme';
 
 export default function OwnerHome() {
   const { db } = useStore();
   const me = useMe();
   const horses = db.horses.filter((h) => h.ownerId === me.id);
+  const requests = db.careRequests
+    .filter((r) => r.ownerId === me.id && r.date >= today())
+    .sort((a, b) => (a.date + a.at < b.date + b.at ? -1 : 1));
   const items = agendaFor(db, { horseIds: horses.map((h) => h.id), ownerId: me.id });
 
   return (
@@ -18,10 +21,15 @@ export default function OwnerHome() {
         greeting={greeting(me.name)}
         subtitle={`${db.yard.name} · ${horses.length} ${horses.length === 1 ? 'horse' : 'horses'}`}
         onAvatar={() => router.push('/profile')}
+        bell={{
+          count: db.notifications.filter((n) => n.userId === me.id && !n.read).length,
+          onPress: () => router.push('/notifications'),
+        }}
       />
 
       <Row style={{ flexWrap: 'wrap', marginBottom: space.xl }}>
         <Button small icon="user-check" label="Book a lesson" onPress={() => router.push('/lessons')} />
+        <Button small variant="secondary" icon="home" label="Tell the yard" onPress={() => router.push('/care-request')} />
         <Button
           small
           variant="secondary"
@@ -37,6 +45,24 @@ export default function OwnerHome() {
           <HorseCard key={h.id} horse={h} db={db} />
         ))}
       </Section>
+
+      {requests.length > 0 && (
+        <Section title="Your requests" action={{ label: 'New', onPress: () => router.push('/care-request') }}>
+          <Card style={{ paddingVertical: 0 }}>
+            {requests.map((r, i) => (
+              <ListItem
+                key={r.id}
+                last={i === requests.length - 1}
+                title={`${db.horses.find((h) => h.id === r.horseId)?.name ?? ''} · ${relativeDay(r.date)}`}
+                subtitle={careLabel(r)}
+                right={
+                  <Pill tone={r.status === 'Done' ? 'moss' : r.status === 'Not done' ? 'rose' : 'saddle'} label={r.status} />
+                }
+              />
+            ))}
+          </Card>
+        </Section>
+      )}
 
       <Section title="This week" action={{ label: 'Open diary', onPress: () => router.push('/owner/diary') }}>
         <UpcomingList items={items} />

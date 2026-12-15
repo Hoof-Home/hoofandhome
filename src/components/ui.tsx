@@ -296,10 +296,15 @@ export function Toggle({
 }) {
   return (
     <Row style={{ justifyContent: 'space-between', marginBottom: space.md }}>
-      <View style={{ flex: 1 }}>
+      <Pressable
+        style={{ flex: 1 }}
+        onPress={() => onChange(!value)}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: value }}
+      >
         <Text style={styles.listTitle}>{label}</Text>
         {!!hint && <Small>{hint}</Small>}
-      </View>
+      </Pressable>
       <Switch
         value={value}
         onValueChange={onChange}

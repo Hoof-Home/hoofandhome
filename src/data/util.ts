@@ -1,4 +1,4 @@
-import type { DB, Invoice } from './types';
+import type { DB, Invoice, Role } from './types';
 
 export function uid(prefix = 'id'): string {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -67,6 +67,23 @@ export function formatTime(isoTs: string): string {
   const date = toISODate(d);
   const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
   return date === today() ? time : `${formatDate(date, { weekday: false })}, ${time}`;
+}
+
+/** "Keep in · Morning haynet · Evening haynet · Fly mask off" */
+export function careLabel(r: { keepIn: boolean; haynetAM: boolean; haynetPM: boolean; other?: string }): string {
+  return [r.keepIn && 'Keep in', r.haynetAM && 'Morning haynet', r.haynetPM && 'Evening haynet', r.other]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** Yard owner or yard staff: anyone who works at the yard. */
+export function isYardSide(role: Role): boolean {
+  return role === 'yard' || role === 'staff';
+}
+
+/** Where each role lands after signing in. */
+export function homeFor(role: Role): '/yard' | '/owner' {
+  return isYardSide(role) ? '/yard' : '/owner';
 }
 
 export function hourLabel(h: number): string {

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { DB_VERSION, SEED_ARENAS, seed, seedBookings, seedLessons } from './seed';
+import { DB_VERSION, SEED_ARENAS, STAFF_USER, seed, seedBookings, seedLessons } from './seed';
 import type { DB, User } from './types';
 import { today } from './util';
 
@@ -52,6 +52,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           if (parsed.version === 3) {
             parsed.yard = { ...parsed.yard, arenas: SEED_ARENAS, lessonArena: 'Indoor arena' };
             parsed.bookings = seedBookings(today());
+            parsed.version = 4;
+          }
+          // Version 4 had no notifications or care requests.
+          if (parsed.version === 4) {
+            parsed.notifications = [];
+            parsed.careRequests = [];
+            if (!parsed.users.some((u) => u.role === 'staff')) parsed.users.splice(1, 0, STAFF_USER);
             parsed.version = DB_VERSION;
           }
           if (parsed.version === DB_VERSION) setDb(parsed);

@@ -9,6 +9,7 @@ import { goBack } from '@/data/nav';
 import type { DocKind, VisitKind } from '@/data/types';
 import { addDays, today, uid } from '@/data/util';
 import { radius, space } from '@/theme';
+import { only } from '@/components/guards';
 
 type RecordType = 'visit' | 'vaccination' | 'training' | 'document';
 
@@ -30,7 +31,7 @@ const DOC_KINDS = [
 ] as const;
 
 /** One form for the records kept against a horse. */
-export default function AddRecord() {
+function AddRecord() {
   const params = useLocalSearchParams<{ id?: string; type: RecordType }>();
   const type = (params.type ?? 'visit') as RecordType;
   const { db, mutate } = useStore();
@@ -216,3 +217,5 @@ export default function AddRecord() {
     </>
   );
 }
+
+export default only(['yard', 'owner'], AddRecord);

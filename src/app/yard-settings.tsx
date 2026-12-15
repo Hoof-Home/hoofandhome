@@ -7,9 +7,10 @@ import { useStore } from '@/data/store';
 import type { LiveryType } from '@/data/types';
 import { money, uid } from '@/data/util';
 import { colors } from '@/theme';
+import { only } from '@/components/guards';
 
 /** Yard details, arenas and the price list of extra services. */
-export default function YardSettings() {
+function YardSettings() {
   const { db, mutate } = useStore();
   const [yard, setYard] = useState({ ...db.yard, arenasText: db.yard.arenas.join(', ') });
   const [prices, setPrices] = useState<Record<string, string>>(() =>
@@ -177,3 +178,5 @@ export default function YardSettings() {
     </>
   );
 }
+
+export default only(['yard'], YardSettings);
