@@ -4,7 +4,7 @@ import { Text } from 'react-native';
 import { BalanceCard, LedgerList } from '@/components/shared';
 import { Body, Button, Card, Pill, Row, Screen, Section, Small, Spacer } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
-import { balance, formatDate, invoiceOutstanding, money } from '@/data/util';
+import { balance, formatDate, invoiceOutstanding, invoicePaid, invoiceTotal, money, today } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
 import { only } from '@/components/guards';
 import { on } from '@/data/features';
@@ -32,7 +32,13 @@ function OwnerAccount() {
                   {money(invoiceOutstanding(db, i))}
                 </Text>
               </Row>
-              <Small>Due {formatDate(i.due, { year: true })}</Small>
+              <Small>
+                Due {formatDate(i.due, { year: true })}
+                {i.due < today() ? ' · overdue' : ''}
+                {invoicePaid(db, i) > 0.005
+                  ? ` · part paid, ${money(invoicePaid(db, i))} of ${money(invoiceTotal(i))} received`
+                  : ''}
+              </Small>
             </Card>
           ))}
         </Section>

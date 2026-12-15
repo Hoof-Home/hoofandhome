@@ -6,6 +6,7 @@ import { useMe, useStore } from '@/data/store';
 import { balance, careLabel, relativeDay, today } from '@/data/util';
 import { space } from '@/theme';
 import { on } from '@/data/features';
+import { Arranged } from '@/components/Arranged';
 
 export default function OwnerHome() {
   const { db } = useStore();
@@ -30,65 +31,107 @@ export default function OwnerHome() {
 
       {on(db, 'noticeboard') && <NoticeTicker db={db} />}
 
-      <Row style={{ flexWrap: 'wrap', marginBottom: space.xl }}>
-        {on(db, 'lessons') && <Button small icon="user-check" label="Book a lesson" onPress={() => router.push('/lessons')} />}
-        {on(db, 'requests') && (
-          <Button small variant="secondary" icon="home" label="Tell the yard" onPress={() => router.push('/care-request')} />
-        )}
-        {on(db, 'messages') && (
-          <Button
-            small
-            variant="secondary"
-            icon="message-circle"
-            label="Message yard"
-            onPress={() => router.push(`/thread/${me.id}`)}
-          />
-        )}
-        {on(db, 'services') && (
-          <Button
-            small
-            variant="secondary"
-            icon="plus"
-            label="Request a service"
-            onPress={() => router.push('/service-request')}
-          />
-        )}
-      </Row>
-
-      <Section title="Your horses" action={{ label: 'Add a horse', onPress: () => router.push('/horse/edit') }}>
-        {horses.map((h) => (
-          <HorseCard key={h.id} horse={h} db={db} />
-        ))}
-      </Section>
-
-      {on(db, 'requests') && requests.length > 0 && (
-        <Section title="Your requests" action={{ label: 'New', onPress: () => router.push('/care-request') }}>
-          <Card style={{ paddingVertical: 0 }}>
-            {requests.map((r, i) => (
-              <ListItem
-                key={r.id}
-                last={i === requests.length - 1}
-                title={`${db.horses.find((h) => h.id === r.horseId)?.name ?? ''} · ${relativeDay(r.date)}`}
-                subtitle={careLabel(r)}
-                right={
-                  <Pill tone={r.status === 'Done' ? 'moss' : r.status === 'Not done' ? 'rose' : 'saddle'} label={r.status} />
-                }
-              />
-            ))}
-          </Card>
-        </Section>
-      )}
-
-      <Section title="This week" action={{ label: 'Open diary', onPress: () => router.push('/owner/diary') }}>
-        <UpcomingList items={items} />
-      </Section>
-
-      {on(db, 'billing') && (
-        <Section title="Your account">
-          <BalanceCard amount={balance(db, me.id)} label={`With ${db.yard.name}`} onPress={() => router.push('/owner/account')} />
-        </Section>
-      )}
-      <Spacer />
+      <Arranged
+        screen="home"
+        sections={[
+          {
+            key: 'actions',
+            title: 'Quick actions',
+            node: (
+              <Row style={{ flexWrap: 'wrap', marginBottom: space.xl }}>
+                {on(db, 'lessons') && (
+                  <Button small icon="user-check" label="Book a lesson" onPress={() => router.push('/lessons')} />
+                )}
+                {on(db, 'requests') && (
+                  <Button
+                    small
+                    variant="secondary"
+                    icon="home"
+                    label="Tell the yard"
+                    onPress={() => router.push('/care-request')}
+                  />
+                )}
+                {on(db, 'messages') && (
+                  <Button
+                    small
+                    variant="secondary"
+                    icon="message-circle"
+                    label="Message yard"
+                    onPress={() => router.push(`/thread/${me.id}`)}
+                  />
+                )}
+                {on(db, 'services') && (
+                  <Button
+                    small
+                    variant="secondary"
+                    icon="plus"
+                    label="Request a service"
+                    onPress={() => router.push('/service-request')}
+                  />
+                )}
+              </Row>
+            ),
+          },
+          {
+            key: 'horses',
+            title: 'Your horses',
+            node: (
+              <Section title="Your horses" action={{ label: 'Add a horse', onPress: () => router.push('/horse/edit') }}>
+                {horses.map((h) => (
+                  <HorseCard key={h.id} horse={h} db={db} />
+                ))}
+              </Section>
+            ),
+          },
+          {
+            key: 'requests',
+            title: 'Your requests',
+            node:
+              on(db, 'requests') && requests.length > 0 ? (
+                <Section title="Your requests" action={{ label: 'New', onPress: () => router.push('/care-request') }}>
+                  <Card style={{ paddingVertical: 0 }}>
+                    {requests.map((r, i) => (
+                      <ListItem
+                        key={r.id}
+                        last={i === requests.length - 1}
+                        title={`${db.horses.find((h) => h.id === r.horseId)?.name ?? ''} · ${relativeDay(r.date)}`}
+                        subtitle={careLabel(r)}
+                        right={
+                          <Pill
+                            tone={r.status === 'Done' ? 'moss' : r.status === 'Not done' ? 'rose' : 'saddle'}
+                            label={r.status}
+                          />
+                        }
+                      />
+                    ))}
+                  </Card>
+                </Section>
+              ) : null,
+          },
+          {
+            key: 'week',
+            title: 'This week',
+            node: (
+              <Section title="This week" action={{ label: 'Open diary', onPress: () => router.push('/owner/diary') }}>
+                <UpcomingList items={items} />
+              </Section>
+            ),
+          },
+          {
+            key: 'account',
+            title: 'Your account',
+            node: on(db, 'billing') ? (
+              <Section title="Your account">
+                <BalanceCard
+                  amount={balance(db, me.id)}
+                  label={`With ${db.yard.name}`}
+                  onPress={() => router.push('/owner/account')}
+                />
+              </Section>
+            ) : null,
+          },
+        ]}
+      />
     </Screen>
   );
 }

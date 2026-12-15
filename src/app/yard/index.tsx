@@ -9,6 +9,7 @@ import { useMe, useStore } from '@/data/store';
 import { addDays, balance, formatDate, money, today } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
 import { on } from '@/data/features';
+import { Arranged } from '@/components/Arranged';
 
 /** Today, for the yard owner and for yard staff. Staff don't see money or vaccinations. */
 export default function YardToday() {
@@ -41,106 +42,158 @@ export default function YardToday() {
 
       {on(db, 'noticeboard') && <NoticeTicker db={db} />}
 
-      <Row style={{ marginBottom: space.xl }} gap={space.sm}>
-        <Stat value={db.horses.length} label="Horses" onPress={() => router.push('/yard/horses')} />
-        <Stat value={vetCare.length} label="Vet care" alert={vetCare.length > 0} />
-        {staff || !on(db, 'billing') ? (
-          <Stat value={attention} label="To do" alert={attention > 0} onPress={() => router.push('/attention')} />
-        ) : (
-          <Stat value={money(outstanding).replace('.00', '')} label="Owed" onPress={() => router.push('/yard/billing')} />
-        )}
-      </Row>
-
-      <Row style={{ flexWrap: 'wrap', marginBottom: space.xl }}>
-        {(on(db, 'requests') || on(db, 'services')) && (
-          <Button
-            small
-            variant={requestsLeft ? 'primary' : 'secondary'}
-            icon="check-square"
-            label={requestsLeft ? `Today's requests · ${requestsLeft} to do` : "Today's requests"}
-            onPress={() => router.push('/requests')}
-          />
-        )}
-        {!staff && on(db, 'messages') && (
-          <Button small icon="radio" label="Message all" onPress={() => router.push('/broadcast')} />
-        )}
-        {on(db, 'noticeboard') && (
-          <Button small variant="secondary" icon="clipboard" label="Post update" onPress={() => router.push('/notice')} />
-        )}
-        {!staff && (
-          <>
-            {on(db, 'lessons') && (
-              <Button small variant="secondary" icon="user-check" label="Lessons" onPress={() => router.push('/lessons')} />
-            )}
-            {on(db, 'events') && (
-              <Button small variant="secondary" icon="calendar" label="Add event" onPress={() => router.push('/event/edit')} />
-            )}
-            {on(db, 'billing') && (
-              <Button
-                small
-                variant="secondary"
-                icon="file-plus"
-                label="New invoice"
-                onPress={() => router.push('/invoice/new')}
-              />
-            )}
-            <Button small variant="secondary" icon="bar-chart-2" label="Reports" onPress={() => router.push('/reports')} />
-            <Button small variant="secondary" icon="tag" label="Pricing" onPress={() => router.push('/pricing')} />
-            <Button small variant="secondary" icon="sliders" label="Features" onPress={() => router.push('/features')} />
-          </>
-        )}
-      </Row>
-
-      <Pressable
-        onPress={() => router.push('/attention')}
-        accessibilityRole="button"
-        accessibilityLabel={`Needs attention: ${attention}`}
-        style={({ pressed }) => [{ marginBottom: space.xl }, pressed && { opacity: 0.7 }]}
-      >
-        <Card tone={attention > 0 ? 'rose' : 'moss'}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>Needs attention</Text>
-              <Small>{attention > 0 ? 'Tap to see the list' : 'All clear'}</Small>
-            </View>
-            <Text style={{ fontFamily: fonts.serif, fontSize: 32, color: attention > 0 ? colors.rose : colors.forest }}>
-              {attention}
-            </Text>
-            <Icon name="chevron-right" size={20} color={colors.faint} />
-          </Row>
-        </Card>
-      </Pressable>
-
-      {vetCare.length > 0 && (
-        <Section title="Under vet care">
-          {vetCare.map((h) => (
-            <View key={h.id}>
-              <HorseCard horse={h} db={db} showOwner />
-            </View>
-          ))}
-        </Section>
-      )}
-
-      {dueSoon.length > 0 && (
-        <Section title="Vaccinations due soon">
-          <Card style={{ paddingVertical: 0 }}>
-            {dueSoon.map(({ horse, v }, i) => (
-              <ListItem
-                key={`${horse.id}-${v.id}`}
-                last={i === dueSoon.length - 1}
-                title={`${horse.name} · ${v.type}`}
-                subtitle={`Booster due ${formatDate(v.nextDue!, { year: true })} · owner reminded`}
-                right={<Pill tone="saddle" label="Due soon" />}
-                onPress={() => router.push(`/horse/${horse.id}`)}
-              />
-            ))}
-          </Card>
-        </Section>
-      )}
-
-      <Section title="Coming up" action={{ label: 'Open diary', onPress: () => router.push('/yard/diary') }}>
-        <UpcomingList items={items} days={7} />
-      </Section>
+      <Arranged
+        screen="home"
+        sections={[
+          {
+            key: 'stats',
+            title: 'Numbers',
+            node: (
+              <Row style={{ marginBottom: space.xl }} gap={space.sm}>
+                <Stat value={db.horses.length} label="Horses" onPress={() => router.push('/yard/horses')} />
+                <Stat value={vetCare.length} label="Vet care" alert={vetCare.length > 0} />
+                {staff || !on(db, 'billing') ? (
+                  <Stat value={attention} label="To do" alert={attention > 0} onPress={() => router.push('/attention')} />
+                ) : (
+                  <Stat value={money(outstanding).replace('.00', '')} label="Owed" onPress={() => router.push('/yard/billing')} />
+                )}
+              </Row>
+            ),
+          },
+          {
+            key: 'actions',
+            title: 'Quick actions',
+            node: (
+              <Row style={{ flexWrap: 'wrap', marginBottom: space.xl }}>
+                {(on(db, 'requests') || on(db, 'services')) && (
+                  <Button
+                    small
+                    variant={requestsLeft ? 'primary' : 'secondary'}
+                    icon="check-square"
+                    label={requestsLeft ? `Today's requests · ${requestsLeft} to do` : "Today's requests"}
+                    onPress={() => router.push('/requests')}
+                  />
+                )}
+                {!staff && on(db, 'messages') && (
+                  <Button small icon="radio" label="Message all" onPress={() => router.push('/broadcast')} />
+                )}
+                {on(db, 'noticeboard') && (
+                  <Button small variant="secondary" icon="clipboard" label="Post update" onPress={() => router.push('/notice')} />
+                )}
+                {!staff && (
+                  <>
+                    {on(db, 'lessons') && (
+                      <Button
+                        small
+                        variant="secondary"
+                        icon="user-check"
+                        label="Lessons"
+                        onPress={() => router.push('/lessons')}
+                      />
+                    )}
+                    {on(db, 'events') && (
+                      <Button
+                        small
+                        variant="secondary"
+                        icon="calendar"
+                        label="Add event"
+                        onPress={() => router.push('/event/edit')}
+                      />
+                    )}
+                    {on(db, 'billing') && (
+                      <Button
+                        small
+                        variant="secondary"
+                        icon="file-plus"
+                        label="New invoice"
+                        onPress={() => router.push('/invoice/new')}
+                      />
+                    )}
+                    <Button
+                      small
+                      variant="secondary"
+                      icon="bar-chart-2"
+                      label="Reports"
+                      onPress={() => router.push('/reports')}
+                    />
+                    <Button small variant="secondary" icon="tag" label="Pricing" onPress={() => router.push('/pricing')} />
+                    <Button small variant="secondary" icon="sliders" label="Features" onPress={() => router.push('/features')} />
+                  </>
+                )}
+              </Row>
+            ),
+          },
+          {
+            key: 'attention',
+            title: 'Needs attention',
+            node: (
+              <Pressable
+                onPress={() => router.push('/attention')}
+                accessibilityRole="button"
+                accessibilityLabel={`Needs attention: ${attention}`}
+                style={({ pressed }) => [{ marginBottom: space.xl }, pressed && { opacity: 0.7 }]}
+              >
+                <Card tone={attention > 0 ? 'rose' : 'moss'}>
+                  <Row style={{ justifyContent: 'space-between' }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>Needs attention</Text>
+                      <Small>{attention > 0 ? 'Tap to see the list' : 'All clear'}</Small>
+                    </View>
+                    <Text style={{ fontFamily: fonts.serif, fontSize: 32, color: attention > 0 ? colors.rose : colors.forest }}>
+                      {attention}
+                    </Text>
+                    <Icon name="chevron-right" size={20} color={colors.faint} />
+                  </Row>
+                </Card>
+              </Pressable>
+            ),
+          },
+          {
+            key: 'vetcare',
+            title: 'Under vet care',
+            node:
+              vetCare.length > 0 ? (
+                <Section title="Under vet care">
+                  {vetCare.map((h) => (
+                    <View key={h.id}>
+                      <HorseCard horse={h} db={db} showOwner />
+                    </View>
+                  ))}
+                </Section>
+              ) : null,
+          },
+          {
+            key: 'vaccinations',
+            title: 'Vaccinations due soon',
+            node:
+              dueSoon.length > 0 ? (
+                <Section title="Vaccinations due soon">
+                  <Card style={{ paddingVertical: 0 }}>
+                    {dueSoon.map(({ horse, v }, i) => (
+                      <ListItem
+                        key={`${horse.id}-${v.id}`}
+                        last={i === dueSoon.length - 1}
+                        title={`${horse.name} · ${v.type}`}
+                        subtitle={`Booster due ${formatDate(v.nextDue!, { year: true })} · owner reminded`}
+                        right={<Pill tone="saddle" label="Due soon" />}
+                        onPress={() => router.push(`/horse/${horse.id}`)}
+                      />
+                    ))}
+                  </Card>
+                </Section>
+              ) : null,
+          },
+          {
+            key: 'upcoming',
+            title: 'Coming up',
+            node: (
+              <Section title="Coming up" action={{ label: 'Open diary', onPress: () => router.push('/yard/diary') }}>
+                <UpcomingList items={items} days={7} />
+              </Section>
+            ),
+          },
+        ]}
+      />
     </Screen>
   );
 }

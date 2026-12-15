@@ -10,7 +10,11 @@ export type User = {
   emergencyContact?: string; // older free-text version, kept for old saves
   emergency?: EmergencyContact; // who the yard calls if they can't reach this owner
   notes?: string;
+  /** The order this person likes the sections on a screen, by section key (e.g. horse profile, home). */
+  layout?: Partial<Record<LayoutScreen, string[]>>;
 };
+
+export type LayoutScreen = 'horse' | 'home';
 
 export type LiveryType = 'Full' | 'Part' | 'DIY' | 'Grass' | 'Retirement';
 
@@ -52,6 +56,8 @@ export type Visit = {
   practitioner: string;
   notes?: string;
   done: boolean;
+  /** Horse owners pay the farrier direct and upload a screenshot to show the yard. Deleted 4 days after the visit. */
+  paymentProof?: { image: string; at: string; by: string };
 };
 
 export const FORAGES = ['Hay', 'Haylage'] as const;
@@ -258,7 +264,7 @@ export type Yard = {
 export type AppNotification = {
   id: string;
   userId: string;
-  kind: 'lessons' | 'vaccination' | 'request' | 'payment';
+  kind: 'lessons' | 'vaccination' | 'request' | 'payment' | 'farrier';
   key: string; // stops the same reminder being sent twice
   title: string;
   body: string;

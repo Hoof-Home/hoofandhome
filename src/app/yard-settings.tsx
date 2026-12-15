@@ -119,9 +119,10 @@ function About() {
           />
         </View>
       </Row>
-      <Section title="How owners pay you">
+      <Section title="Payment details on invoices">
         <Small style={{ marginBottom: space.md }}>
-          Shown when an owner taps Pay now on an invoice. Leave the card link empty to keep card payments as a demo.
+          Your bank details show on every invoice. To take card payments, create a Payment Link in your Stripe account and paste
+          it below; owners then get a Pay by card button. Leave it empty to keep card payments as a demo.
         </Small>
         <Field
           label="Account name"
@@ -157,11 +158,11 @@ function About() {
           </View>
         </Row>
         <Field
-          label="Card payment link (optional)"
+          label="Stripe payment link (optional)"
           autoCapitalize="none"
           keyboardType="url"
           value={payment.cardLink}
-          placeholder="e.g. a Stripe, SumUp or Square payment link"
+          placeholder="https://buy.stripe.com/…"
           onChangeText={(v) => {
             setPayment({ ...payment, cardLink: v });
             setSaved(false);

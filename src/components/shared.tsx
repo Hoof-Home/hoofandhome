@@ -178,9 +178,11 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string;
       sortKey: v.time ?? '00:00',
       icon: v.kind === 'Vet' ? 'plus-circle' : v.kind === 'Farrier' ? 'tool' : 'activity',
       title: `${v.kind} · ${horseName(v.horseId) ?? ''}`,
-      subtitle: [v.time, v.practitioner, v.done ? 'Done' : undefined].filter(Boolean).join(' · '),
+      subtitle: [v.time, v.practitioner, v.done ? 'Done' : undefined, v.paymentProof ? 'Paid ✓' : undefined]
+        .filter(Boolean)
+        .join(' · '),
       tone: v.kind === 'Vet' ? 'rose' : 'moss',
-      onPress: () => router.push(`/horse/${v.horseId}`),
+      onPress: () => router.push({ pathname: '/visit', params: { id: v.id } }),
     });
   }
   // Arena time the yard has blocked out. Back-to-back hours with the same reason show as one entry.

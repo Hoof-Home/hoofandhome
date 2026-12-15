@@ -105,14 +105,29 @@ function Billing() {
                 key={inv.id}
                 last={i === invoices.length - 1}
                 title={`${inv.number} · ${o?.name ?? ''}`}
-                subtitle={`${formatDate(inv.issued, { year: true })} · ${money(invoiceTotal(inv))}`}
+                subtitle={
+                  inv.status === 'Sent' && out > 0.005 && out < invoiceTotal(inv) - 0.005
+                    ? `${formatDate(inv.issued, { year: true })} · ${money(invoiceTotal(inv))} · part paid, ${money(out)} left`
+                    : inv.status === 'Sent' && out > 0.005
+                      ? `${formatDate(inv.issued, { year: true })} · ${money(invoiceTotal(inv))} · due ${formatDate(inv.due)}`
+                      : `${formatDate(inv.issued, { year: true })} · ${money(invoiceTotal(inv))}`
+                }
                 onPress={() => router.push(`/invoice/${inv.id}`)}
                 right={
                   <View>
                     {inv.status === 'Draft' ? (
                       <Pill label="Draft" />
                     ) : out > 0.005 ? (
-                      <Pill tone={inv.due < today() ? 'rose' : 'saddle'} label="Unpaid" />
+                      <Pill
+                        tone={inv.due < today() ? 'rose' : 'saddle'}
+                        label={
+                          out < invoiceTotal(inv) - 0.005
+                            ? `Part paid · ${money(out)} left`
+                            : inv.due < today()
+                              ? 'Overdue'
+                              : 'Unpaid'
+                        }
+                      />
                     ) : (
                       <Pill tone="moss" label="Paid" />
                     )}

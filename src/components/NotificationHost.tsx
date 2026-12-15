@@ -5,7 +5,8 @@ import { Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/ui';
-import { hasVaccineRemindersDue, upcomingVaccineReminders, vaccineReminders } from '@/data/notify';
+import { upcomingVaccineReminders } from '@/data/notify';
+import { dailyRules, hasRulesDue } from '@/data/rules';
 import { useStore } from '@/data/store';
 import type { AppNotification } from '@/data/types';
 import { colors, fonts, radius, space } from '@/theme';
@@ -45,16 +46,16 @@ export function NotificationHost() {
   const dbRef = useRef(db);
   dbRef.current = db;
 
-  // Vaccination reminders: on start, whenever vaccinations change, and hourly (for the daily overdue reminder).
+  // Calendar rules (vaccinations, overdue invoices, farrier visits, old screenshots): on start, on changes, and hourly.
   useEffect(() => {
     if (!ready) return;
     const sweep = () => {
-      if (on(dbRef.current, 'vaccineReminders') && hasVaccineRemindersDue(dbRef.current)) mutate((d) => void vaccineReminders(d));
+      if (hasRulesDue(dbRef.current)) mutate((d) => void dailyRules(d));
     };
     sweep();
     const id = setInterval(sweep, 60 * 60 * 1000);
     return () => clearInterval(id);
-  }, [ready, db.horses, mutate]);
+  }, [ready, db.horses, db.visits, db.invoices, db.payments, db.yard.features, mutate]);
 
   // Deliver anything new for the signed-in person.
   const pending = me ? db.notifications.filter((n) => n.userId === me.id && !n.delivered) : [];
@@ -142,7 +143,15 @@ export function NotificationHost() {
         }}
       >
         <Icon
-          name={banner.kind === 'vaccination' ? 'shield' : banner.kind === 'payment' ? 'credit-card' : 'user-check'}
+          name={
+            banner.kind === 'vaccination'
+              ? 'shield'
+              : banner.kind === 'payment'
+                ? 'credit-card'
+                : banner.kind === 'farrier'
+                  ? 'tool'
+                  : 'user-check'
+          }
           color={colors.cream}
           size={20}
         />

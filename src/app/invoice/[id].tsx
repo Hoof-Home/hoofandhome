@@ -1,12 +1,13 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import {
   Body,
   Button,
   Card,
   Chips,
+  DateField,
   Empty,
   Eyebrow,
   Field,
@@ -23,9 +24,17 @@ import {
 import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
 import { notifyPayment } from '@/data/notify';
-import { formatDate, invoiceOutstanding, invoicePaid, invoiceTotal, money, today, uid } from '@/data/util';
+import { formatDate, invoiceOutstanding, invoicePaid, invoiceTotal, money, parseDate, today, uid } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
 import { only } from '@/components/guards';
+
+/** "Due in 5 days", "Due today", "3 days overdue". */
+function dueText(due: string): string {
+  const days = Math.round((parseDate(due).getTime() - parseDate(today()).getTime()) / 86400000);
+  if (days === 0) return 'Due today';
+  if (days > 0) return `Due in ${days} day${days === 1 ? '' : 's'}`;
+  return `${-days} day${days === -1 ? '' : 's'} overdue`;
+}
 
 const METHODS = ['Bank transfer', 'Card', 'Cash', 'Standing order'] as const;
 
@@ -38,6 +47,8 @@ function InvoiceDetail() {
   const [method, setMethod] = useState<string>(inv?.paidClaim?.method ?? 'Bank transfer');
   const [paying, setPaying] = useState(false);
   const [openedCardLink, setOpenedCardLink] = useState(false);
+  const [changingDue, setChangingDue] = useState(false);
+  const [newDue, setNewDue] = useState(inv?.due ?? today());
 
   if (!inv)
     return (
@@ -139,6 +150,46 @@ function InvoiceDetail() {
           <Small>
             To {owner?.name} · issued {formatDate(inv.issued, { year: true })} · due {formatDate(inv.due, { year: true })}
           </Small>
+          {inv.status === 'Sent' && outstanding > 0.005 && (
+            <Small style={{ color: inv.due < today() ? colors.rose : colors.muted, fontFamily: fonts.sansMedium }}>
+              {dueText(inv.due)}
+            </Small>
+          )}
+          {isYard && outstanding > 0.005 && (
+            <>
+              {changingDue ? (
+                <View style={{ marginTop: space.md }}>
+                  <DateField label="Payment due date" value={newDue} onChange={setNewDue} />
+                  <Row>
+                    <Button
+                      small
+                      icon="check"
+                      label="Save due date"
+                      onPress={() => {
+                        mutate((d) => {
+                          const x = d.invoices.find((y) => y.id === inv.id);
+                          if (x) x.due = newDue;
+                        });
+                        setChangingDue(false);
+                      }}
+                    />
+                    <Button small variant="ghost" label="Cancel" onPress={() => setChangingDue(false)} />
+                  </Row>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => {
+                    setNewDue(inv.due);
+                    setChangingDue(true);
+                  }}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
+                  <Small style={{ color: colors.saddle, fontFamily: fonts.sansMedium, marginTop: 4 }}>Change due date</Small>
+                </Pressable>
+              )}
+            </>
+          )}
           <Spacer h={space.lg} />
           {inv.lines.map((l) => (
             <Row key={l.id} style={{ paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: colors.stone }}>
@@ -174,6 +225,28 @@ function InvoiceDetail() {
               <Spacer h={space.md} />
               <Body muted>{inv.note}</Body>
             </>
+          )}
+          {(hasBank || !!pay.cardLink) && (
+            <View style={{ marginTop: space.lg, paddingTop: space.md, borderTopWidth: 0.5, borderTopColor: colors.stone }}>
+              <Eyebrow>How to pay</Eyebrow>
+              <Spacer h={6} />
+              {hasBank && (
+                <>
+                  <KeyValue label="Account name" value={pay.accountName} />
+                  <KeyValue label="Sort code" value={pay.sortCode} />
+                  <KeyValue label="Account no." value={pay.accountNumber} />
+                  <KeyValue label="Reference" value={inv.number} last={!pay.cardLink} />
+                </>
+              )}
+              {!!pay.cardLink && <KeyValue label="Card" value="Pay online by card (Stripe)" last />}
+            </View>
+          )}
+          {isYard && !hasBank && !pay.cardLink && (
+            <Pressable onPress={() => router.push('/yard-settings')} style={{ marginTop: space.md }} accessibilityRole="button">
+              <Small style={{ color: colors.saddle, fontFamily: fonts.sansMedium }}>
+                Add your bank details in Settings to show them on every invoice
+              </Small>
+            </Pressable>
           )}
         </Card>
         <Spacer h={space.xl} />
@@ -273,7 +346,7 @@ function InvoiceDetail() {
               {pay.cardLink ? (
                 <>
                   <Small>
-                    You'll pay securely on {db.yard.name}'s payment page. Use reference {inv.number}.
+                    You'll pay securely on {db.yard.name}'s Stripe payment page. Use reference {inv.number}.
                   </Small>
                   <Spacer h={space.sm} />
                   <Button

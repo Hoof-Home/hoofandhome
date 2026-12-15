@@ -29,6 +29,7 @@ import { addDays, ageFrom, emergencyLabel, formatDate, horseBarn, relativeDay, t
 import { colors, fonts, radius, space } from '@/theme';
 import { on } from '@/data/features';
 import { MoveHorse } from '@/components/MoveHorse';
+import { Arranged } from '@/components/Arranged';
 
 export const CONTACT_KINDS: { key: ContactKind; label: string; icon: 'plus-circle' | 'tool' | 'activity' }[] = [
   { key: 'vet', label: 'Vet', icon: 'plus-circle' },
@@ -181,340 +182,420 @@ export default function HorseProfile() {
           )
         )}
 
-        {/* Quirks */}
-        <Section title="Quirks & needs">
-          <Card tone="saddle">
-            <Body>{horse.quirks || 'Nothing noted yet — add anything the yard team should know.'}</Body>
-          </Card>
-        </Section>
-
-        <Section title="Identity">
-          <Card style={{ paddingVertical: 4 }}>
-            <KeyValue label="Breed" value={horse.breed} />
-            <KeyValue label="Sex" value={horse.sex} />
-            <KeyValue label="Colour" value={horse.colour} />
-            <KeyValue label="Markings" value={horse.markings} />
-            <KeyValue label="Born" value={`${horse.yearOfBirth} (${ageFrom(horse.yearOfBirth)} yrs)`} />
-            <KeyValue label="Height" value={`${horse.heightHands} hh`} />
-            <KeyValue label="Microchip" value={horse.microchip} last={staff} />
-            {!staff && <KeyValue label="Passport no." value={horse.passportNumber} last />}
-          </Card>
-        </Section>
-
-        <Section title="At the yard">
-          <Card style={{ paddingVertical: 4 }}>
-            <KeyValue label="Livery" value={horse.livery} />
-            <KeyValue label="Barn" value={horseBarn(db, horse)} />
-            <KeyValue label="Stable" value={stable?.name} />
-            <KeyValue
-              label="Turnout field"
-              value={paddock ? `${paddock.name}${paddock.notes ? ` · ${paddock.notes}` : ''}` : undefined}
-            />
-            <KeyValue label="Winter turnout" value={horse.turnoutWinter} />
-            <KeyValue label="Summer turnout" value={horse.turnoutSummer} />
-            {!!horse.turnout && <KeyValue label="Turnout notes" value={horse.turnout} />}
-            <KeyValue
-              label="Bedding"
-              value={(horse.bedding ?? []).map((b) => (b === 'Other' && horse.beddingOther ? horse.beddingOther : b)).join(', ')}
-              last
-            />
-          </Card>
-        </Section>
-
-        <Section title="Feeding">
-          <Card style={{ paddingVertical: 4 }}>
-            <KeyValue label="Morning" value={horse.feeding.am} />
-            <KeyValue label="Evening" value={horse.feeding.pm} />
-            <KeyValue
-              label={horse.feeding.forage?.length ? horse.feeding.forage.join(' & ') : 'Hay / haylage'}
-              value={horse.feeding.hay || (horse.feeding.forage?.length ? 'Yes' : '')}
-            />
-            <KeyValue label="Supplements" value={horse.feeding.supplements} />
-            <KeyValue label="Notes" value={horse.feeding.notes} last />
-          </Card>
-        </Section>
-
-        <Section title="Worming">
-          <Card style={{ paddingVertical: 4 }}>
-            <KeyValue label="WEC programme" value={horse.worming?.wec ? 'Yes' : 'No'} />
-            {horse.worming?.wec && (
-              <KeyValue
-                label="Last WEC"
-                value={
-                  horse.worming.lastWec
-                    ? `${formatDate(horse.worming.lastWec, { year: true })}${horse.worming.wecResult ? ` · ${horse.worming.wecResult}` : ''}`
-                    : undefined
-                }
-              />
-            )}
-            <KeyValue
-              label="Last wormed"
-              value={horse.worming?.lastWormed ? formatDate(horse.worming.lastWormed, { year: true }) : undefined}
-            />
-            <KeyValue label="Wormer used" value={horse.worming?.wormer} last />
-          </Card>
-        </Section>
-
-        <Section title="Tack & rugs">
-          <Card style={{ paddingVertical: 4 }}>
-            <KeyValue label="Saddle" value={horse.tack.saddle} />
-            <KeyValue label="Bridle" value={horse.tack.bridle} />
-            <KeyValue label="Bit" value={horse.tack.bit} />
-            <KeyValue label="Rugs" value={horse.tack.rugs} />
-            <KeyValue label="Boots" value={horse.tack.boots} />
-            <KeyValue label="Peg number" value={horse.tack.peg} last />
-          </Card>
-        </Section>
-
-        <Section
-          title="Contacts"
-          action={canEdit ? { label: 'Edit', onPress: () => router.push(`/horse/edit?id=${horse.id}&contacts=1`) } : undefined}
-        >
-          <Card style={{ paddingVertical: 0, marginBottom: space.sm }}>
-            {[
-              {
-                key: 'horse',
-                title: 'Emergency contact for ' + horse.name,
-                e: horse.emergency,
-                extra: horse.emergency?.canAuthoriseVet ? 'Can agree vet treatment' : '',
-              },
-              {
-                key: 'owner',
-                title: `${horseOwner?.name.split(' ')[0] ?? 'Owner'}'s emergency contact`,
-                e: horseOwner?.emergency,
-                extra: '',
-              },
-            ].map(({ key, title, e, extra }, i) => {
-              const call = e?.phone ? () => Linking.openURL(`tel:${e.phone.replace(/[^\d+]/g, '')}`) : undefined;
-              return (
-                <ListItem
-                  key={key}
-                  last={i === 1}
-                  title={title}
-                  subtitle={[emergencyLabel(e), extra].filter(Boolean).join(' · ') || 'Not added yet'}
-                  left={
-                    <View
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 18,
-                        backgroundColor: colors.roseSoft,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Icon name="alert-circle" size={17} color={colors.rose} />
-                    </View>
-                  }
-                  onPress={call}
-                  right={call ? <Icon name="phone" size={18} color={colors.saddle} /> : undefined}
-                />
-              );
-            })}
-          </Card>
-          <Card style={{ paddingVertical: 0 }}>
-            {CONTACT_KINDS.map(({ key, label, icon }, i) => {
-              const c = horse.contacts?.[key];
-              const call = c?.phone ? () => Linking.openURL(`tel:${c.phone.replace(/[^\d+]/g, '')}`) : undefined;
-              return (
-                <ListItem
-                  key={key}
-                  last={i === CONTACT_KINDS.length - 1}
-                  title={c?.name ? `${label} · ${c.name}` : label}
-                  subtitle={c?.name ? [c.practice, c.phone].filter(Boolean).join(' · ') || 'No number yet' : 'Not added yet'}
-                  left={
-                    <View
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 18,
-                        backgroundColor: colors.oat,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Icon name={icon} size={17} color={colors.forest} />
-                    </View>
-                  }
-                  onPress={call}
-                  right={call ? <Icon name="phone" size={18} color={colors.saddle} /> : undefined}
-                />
-              );
-            })}
-          </Card>
-          {Platform.OS === 'web' && <Small style={{ marginTop: 6 }}>Tap a number to call it on your phone.</Small>}
-        </Section>
-
-        <Section
-          title="Vet, farrier & physio"
-          action={canEdit ? { label: 'Add visit', onPress: () => record('visit') } : undefined}
-        >
-          {visits.length === 0 ? (
-            <Empty icon="tool" text="No visits booked." />
-          ) : (
-            <Card style={{ paddingVertical: 0 }}>
-              {[...upcoming, ...past].map((v, i, arr) => (
-                <ListItem
-                  key={v.id}
-                  last={i === arr.length - 1}
-                  title={`${v.kind} · ${v.practitioner}`}
-                  subtitle={`${v.done ? formatDate(v.date, { year: true }) : relativeDay(v.date)}${v.time ? ` at ${v.time}` : ''}${v.notes ? ` — ${v.notes}` : ''}`}
-                  right={
-                    v.done ? (
-                      <Pill label="Done" />
-                    ) : canEdit ? (
-                      <Button
-                        small
-                        variant="secondary"
-                        label="Done"
-                        onPress={() =>
-                          mutate((d) => {
-                            const x = d.visits.find((y) => y.id === v.id);
-                            if (x) x.done = true;
-                          })
+        <Arranged
+          screen="horse"
+          canArrange={me.role === 'yard' || staff}
+          sections={[
+            {
+              key: 'quirks',
+              title: 'Quirks & needs',
+              node: (
+                <Section title="Quirks & needs">
+                  <Card tone="saddle">
+                    <Body>{horse.quirks || 'Nothing noted yet — add anything the yard team should know.'}</Body>
+                  </Card>
+                </Section>
+              ),
+            },
+            {
+              key: 'identity',
+              title: 'Identity',
+              node: (
+                <Section title="Identity">
+                  <Card style={{ paddingVertical: 4 }}>
+                    <KeyValue label="Breed" value={horse.breed} />
+                    <KeyValue label="Sex" value={horse.sex} />
+                    <KeyValue label="Colour" value={horse.colour} />
+                    <KeyValue label="Markings" value={horse.markings} />
+                    <KeyValue label="Born" value={`${horse.yearOfBirth} (${ageFrom(horse.yearOfBirth)} yrs)`} />
+                    <KeyValue label="Height" value={`${horse.heightHands} hh`} />
+                    <KeyValue label="Microchip" value={horse.microchip} last={staff} />
+                    {!staff && <KeyValue label="Passport no." value={horse.passportNumber} last />}
+                  </Card>
+                </Section>
+              ),
+            },
+            {
+              key: 'yard',
+              title: 'At the yard',
+              node: (
+                <Section title="At the yard">
+                  <Card style={{ paddingVertical: 4 }}>
+                    <KeyValue label="Livery" value={horse.livery} />
+                    <KeyValue label="Barn" value={horseBarn(db, horse)} />
+                    <KeyValue label="Stable" value={stable?.name} />
+                    <KeyValue
+                      label="Turnout field"
+                      value={paddock ? `${paddock.name}${paddock.notes ? ` · ${paddock.notes}` : ''}` : undefined}
+                    />
+                    <KeyValue label="Winter turnout" value={horse.turnoutWinter} />
+                    <KeyValue label="Summer turnout" value={horse.turnoutSummer} />
+                    {!!horse.turnout && <KeyValue label="Turnout notes" value={horse.turnout} />}
+                    <KeyValue
+                      label="Bedding"
+                      value={(horse.bedding ?? [])
+                        .map((b) => (b === 'Other' && horse.beddingOther ? horse.beddingOther : b))
+                        .join(', ')}
+                      last
+                    />
+                  </Card>
+                </Section>
+              ),
+            },
+            {
+              key: 'feeding',
+              title: 'Feeding',
+              node: (
+                <Section title="Feeding">
+                  <Card style={{ paddingVertical: 4 }}>
+                    <KeyValue label="Morning" value={horse.feeding.am} />
+                    <KeyValue label="Evening" value={horse.feeding.pm} />
+                    <KeyValue
+                      label={horse.feeding.forage?.length ? horse.feeding.forage.join(' & ') : 'Hay / haylage'}
+                      value={horse.feeding.hay || (horse.feeding.forage?.length ? 'Yes' : '')}
+                    />
+                    <KeyValue label="Supplements" value={horse.feeding.supplements} />
+                    <KeyValue label="Notes" value={horse.feeding.notes} last />
+                  </Card>
+                </Section>
+              ),
+            },
+            {
+              key: 'worming',
+              title: 'Worming',
+              node: (
+                <Section title="Worming">
+                  <Card style={{ paddingVertical: 4 }}>
+                    <KeyValue label="WEC programme" value={horse.worming?.wec ? 'Yes' : 'No'} />
+                    {horse.worming?.wec && (
+                      <KeyValue
+                        label="Last WEC"
+                        value={
+                          horse.worming.lastWec
+                            ? `${formatDate(horse.worming.lastWec, { year: true })}${horse.worming.wecResult ? ` · ${horse.worming.wecResult}` : ''}`
+                            : undefined
                         }
                       />
-                    ) : (
-                      <Pill tone="saddle" label="Booked" />
-                    )
-                  }
-                />
-              ))}
-            </Card>
-          )}
-        </Section>
-
-        {!staff && (
-          <Section title="Vaccinations" action={canEdit ? { label: 'Add', onPress: () => record('vaccination') } : undefined}>
-            {horse.vaccinations.length === 0 ? (
-              <Empty icon="shield" text="No vaccinations recorded." />
-            ) : (
-              <Card style={{ paddingVertical: 0 }}>
-                {horse.vaccinations.map((v, i) => {
-                  const overdue = !!v.nextDue && v.nextDue < t;
-                  const soon = !!v.nextDue && !overdue && v.nextDue <= addDays(t, 60);
-                  return (
-                    <ListItem
-                      key={v.id}
-                      last={i === horse.vaccinations.length - 1}
-                      title={v.type}
-                      subtitle={`Given ${formatDate(v.date, { year: true })}${v.vet ? ` · ${v.vet}` : ''}`}
-                      right={
-                        v.nextDue ? (
-                          <Pill
-                            tone={overdue ? 'rose' : soon ? 'saddle' : 'moss'}
-                            label={overdue ? 'Overdue' : `Due ${formatDate(v.nextDue, { weekday: false, year: true })}`}
-                          />
-                        ) : undefined
-                      }
+                    )}
+                    <KeyValue
+                      label="Last wormed"
+                      value={horse.worming?.lastWormed ? formatDate(horse.worming.lastWormed, { year: true }) : undefined}
                     />
-                  );
-                })}
-              </Card>
-            )}
-          </Section>
-        )}
-
-        {(!staff || docs.length > 0) && (
-          <Section
-            title={staff ? 'Documents' : 'Passport & documents'}
-            action={canEdit ? { label: 'Upload', onPress: () => record('document') } : undefined}
-          >
-            {docs.length === 0 ? (
-              <Empty icon="file" text="Add photos of the passport, vaccination card and insurance." />
-            ) : (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                {docs.map((doc) => (
-                  <Pressable
-                    key={doc.id}
-                    onPress={() => doc.image && setViewing(doc.image)}
-                    style={{
-                      width: '48%',
-                      backgroundColor: colors.paper,
-                      borderRadius: radius.md,
-                      borderWidth: 0.5,
-                      borderColor: colors.stone,
-                      overflow: 'hidden',
-                    }}
+                    <KeyValue label="Wormer used" value={horse.worming?.wormer} last />
+                  </Card>
+                </Section>
+              ),
+            },
+            {
+              key: 'tack',
+              title: 'Tack & rugs',
+              node: (
+                <Section title="Tack & rugs">
+                  <Card style={{ paddingVertical: 4 }}>
+                    <KeyValue label="Saddle" value={horse.tack.saddle} />
+                    <KeyValue label="Bridle" value={horse.tack.bridle} />
+                    <KeyValue label="Bit" value={horse.tack.bit} />
+                    <KeyValue label="Rugs" value={horse.tack.rugs} />
+                    <KeyValue label="Boots" value={horse.tack.boots} />
+                    <KeyValue label="Peg number" value={horse.tack.peg} last />
+                  </Card>
+                </Section>
+              ),
+            },
+            {
+              key: 'contacts',
+              title: 'Contacts',
+              node: (
+                <Section
+                  title="Contacts"
+                  action={
+                    canEdit ? { label: 'Edit', onPress: () => router.push(`/horse/edit?id=${horse.id}&contacts=1`) } : undefined
+                  }
+                >
+                  <Card style={{ paddingVertical: 0, marginBottom: space.sm }}>
+                    {[
+                      {
+                        key: 'horse',
+                        title: 'Emergency contact for ' + horse.name,
+                        e: horse.emergency,
+                        extra: horse.emergency?.canAuthoriseVet ? 'Can agree vet treatment' : '',
+                      },
+                      {
+                        key: 'owner',
+                        title: `${horseOwner?.name.split(' ')[0] ?? 'Owner'}'s emergency contact`,
+                        e: horseOwner?.emergency,
+                        extra: '',
+                      },
+                    ].map(({ key, title, e, extra }, i) => {
+                      const call = e?.phone ? () => Linking.openURL(`tel:${e.phone.replace(/[^\d+]/g, '')}`) : undefined;
+                      return (
+                        <ListItem
+                          key={key}
+                          last={i === 1}
+                          title={title}
+                          subtitle={[emergencyLabel(e), extra].filter(Boolean).join(' · ') || 'Not added yet'}
+                          left={
+                            <View
+                              style={{
+                                width: 36,
+                                height: 36,
+                                borderRadius: 18,
+                                backgroundColor: colors.roseSoft,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <Icon name="alert-circle" size={17} color={colors.rose} />
+                            </View>
+                          }
+                          onPress={call}
+                          right={call ? <Icon name="phone" size={18} color={colors.saddle} /> : undefined}
+                        />
+                      );
+                    })}
+                  </Card>
+                  <Card style={{ paddingVertical: 0 }}>
+                    {CONTACT_KINDS.map(({ key, label, icon }, i) => {
+                      const c = horse.contacts?.[key];
+                      const call = c?.phone ? () => Linking.openURL(`tel:${c.phone.replace(/[^\d+]/g, '')}`) : undefined;
+                      return (
+                        <ListItem
+                          key={key}
+                          last={i === CONTACT_KINDS.length - 1}
+                          title={c?.name ? `${label} · ${c.name}` : label}
+                          subtitle={
+                            c?.name ? [c.practice, c.phone].filter(Boolean).join(' · ') || 'No number yet' : 'Not added yet'
+                          }
+                          left={
+                            <View
+                              style={{
+                                width: 36,
+                                height: 36,
+                                borderRadius: 18,
+                                backgroundColor: colors.oat,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              <Icon name={icon} size={17} color={colors.forest} />
+                            </View>
+                          }
+                          onPress={call}
+                          right={call ? <Icon name="phone" size={18} color={colors.saddle} /> : undefined}
+                        />
+                      );
+                    })}
+                  </Card>
+                  {Platform.OS === 'web' && <Small style={{ marginTop: 6 }}>Tap a number to call it on your phone.</Small>}
+                </Section>
+              ),
+            },
+            {
+              key: 'visits',
+              title: 'Vet, farrier & physio',
+              node: (
+                <Section
+                  title="Vet, farrier & physio"
+                  action={canEdit ? { label: 'Add visit', onPress: () => record('visit') } : undefined}
+                >
+                  {visits.length === 0 ? (
+                    <Empty icon="tool" text="No visits booked." />
+                  ) : (
+                    <Card style={{ paddingVertical: 0 }}>
+                      {[...upcoming, ...past].map((v, i, arr) => (
+                        <ListItem
+                          key={v.id}
+                          last={i === arr.length - 1}
+                          title={`${v.kind} · ${v.practitioner}`}
+                          subtitle={`${v.done ? formatDate(v.date, { year: true }) : relativeDay(v.date)}${v.time ? ` at ${v.time}` : ''}${v.notes ? ` — ${v.notes}` : ''}${v.paymentProof ? ' · Paid ✓' : ''}`}
+                          onPress={() => router.push({ pathname: '/visit', params: { id: v.id } })}
+                          right={
+                            v.done ? (
+                              <Pill label="Done" />
+                            ) : canEdit ? (
+                              <Button
+                                small
+                                variant="secondary"
+                                label="Done"
+                                onPress={() =>
+                                  mutate((d) => {
+                                    const x = d.visits.find((y) => y.id === v.id);
+                                    if (x) x.done = true;
+                                  })
+                                }
+                              />
+                            ) : (
+                              <Pill tone="saddle" label="Booked" />
+                            )
+                          }
+                        />
+                      ))}
+                    </Card>
+                  )}
+                </Section>
+              ),
+            },
+            {
+              key: 'vaccinations',
+              title: 'Vaccinations',
+              node: !staff ? (
+                <Section
+                  title="Vaccinations"
+                  action={canEdit ? { label: 'Add', onPress: () => record('vaccination') } : undefined}
+                >
+                  {horse.vaccinations.length === 0 ? (
+                    <Empty icon="shield" text="No vaccinations recorded." />
+                  ) : (
+                    <Card style={{ paddingVertical: 0 }}>
+                      {horse.vaccinations.map((v, i) => {
+                        const overdue = !!v.nextDue && v.nextDue < t;
+                        const soon = !!v.nextDue && !overdue && v.nextDue <= addDays(t, 60);
+                        return (
+                          <ListItem
+                            key={v.id}
+                            last={i === horse.vaccinations.length - 1}
+                            title={v.type}
+                            subtitle={`Given ${formatDate(v.date, { year: true })}${v.vet ? ` · ${v.vet}` : ''}`}
+                            right={
+                              v.nextDue ? (
+                                <Pill
+                                  tone={overdue ? 'rose' : soon ? 'saddle' : 'moss'}
+                                  label={overdue ? 'Overdue' : `Due ${formatDate(v.nextDue, { weekday: false, year: true })}`}
+                                />
+                              ) : undefined
+                            }
+                          />
+                        );
+                      })}
+                    </Card>
+                  )}
+                </Section>
+              ) : null,
+            },
+            {
+              key: 'documents',
+              title: 'Passport & documents',
+              node:
+                !staff || docs.length > 0 ? (
+                  <Section
+                    title={staff ? 'Documents' : 'Passport & documents'}
+                    action={canEdit ? { label: 'Upload', onPress: () => record('document') } : undefined}
                   >
-                    {doc.image ? (
-                      <Image source={{ uri: doc.image }} style={{ width: '100%', height: 110 }} resizeMode="cover" />
+                    {docs.length === 0 ? (
+                      <Empty icon="file" text="Add photos of the passport, vaccination card and insurance." />
                     ) : (
-                      <View style={{ height: 110, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.oat }}>
-                        <Icon name="file-text" size={28} color={colors.faint} />
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                        {docs.map((doc) => (
+                          <Pressable
+                            key={doc.id}
+                            onPress={() => doc.image && setViewing(doc.image)}
+                            style={{
+                              width: '48%',
+                              backgroundColor: colors.paper,
+                              borderRadius: radius.md,
+                              borderWidth: 0.5,
+                              borderColor: colors.stone,
+                              overflow: 'hidden',
+                            }}
+                          >
+                            {doc.image ? (
+                              <Image source={{ uri: doc.image }} style={{ width: '100%', height: 110 }} resizeMode="cover" />
+                            ) : (
+                              <View
+                                style={{
+                                  height: 110,
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  backgroundColor: colors.oat,
+                                }}
+                              >
+                                <Icon name="file-text" size={28} color={colors.faint} />
+                              </View>
+                            )}
+                            <View style={{ padding: space.sm }}>
+                              <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink }} numberOfLines={1}>
+                                {doc.title}
+                              </Text>
+                              <Small>
+                                {DOC_LABEL[doc.kind]} · {formatDate(doc.date, { weekday: false, year: true })}
+                              </Small>
+                            </View>
+                          </Pressable>
+                        ))}
                       </View>
                     )}
-                    <View style={{ padding: space.sm }}>
-                      <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink }} numberOfLines={1}>
-                        {doc.title}
-                      </Text>
-                      <Small>
-                        {DOC_LABEL[doc.kind]} · {formatDate(doc.date, { weekday: false, year: true })}
-                      </Small>
-                    </View>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-          </Section>
-        )}
-
-        <Section
-          title="Training & exercise"
-          action={canEdit ? { label: 'Log session', onPress: () => record('training') } : undefined}
-        >
-          {horse.training.length === 0 ? (
-            <Empty icon="activity" text="Log rides, lessons and lunging to keep track of work." />
-          ) : (
-            <Card style={{ paddingVertical: 0 }}>
-              <View style={{ paddingVertical: space.md, borderBottomWidth: 0.5, borderBottomColor: colors.stone }}>
-                <Small>Last 7 days</Small>
-                <Text style={{ fontFamily: fonts.serif, fontSize: 26, color: colors.forest }}>
-                  {horse.training.filter((x) => x.date >= weekAgo).length} sessions · {Math.round(weekMinutes / 6) / 10} hrs
-                </Text>
-              </View>
-              {[...horse.training]
-                .sort((a, b) => (a.date < b.date ? 1 : -1))
-                .slice(0, 6)
-                .map((x, i, arr) => (
-                  <ListItem
-                    key={x.id}
-                    last={i === arr.length - 1}
-                    title={`${x.type} · ${x.minutes} min`}
-                    subtitle={`${relativeDay(x.date)}${x.notes ? ` — ${x.notes}` : ''}`}
-                  />
-                ))}
-            </Card>
-          )}
-        </Section>
-
-        {(me.role === 'yard' || staff) && owner && (
-          <Section title="Owner">
-            <Card style={{ paddingVertical: 0 }}>
-              <ListItem
-                title={owner.name}
-                subtitle={`${owner.phone} · ${owner.email}`}
-                onPress={staff ? undefined : () => router.push(`/client/${owner.id}`)}
-              />
-              <ListItem
-                last
-                title="Owner's emergency contact"
-                subtitle={emergencyLabel(owner.emergency, owner.emergencyContact) || 'Not given'}
-              />
-            </Card>
-            {!staff && on(db, 'messages') && (
-              <>
-                <Spacer h={space.sm} />
-                <Button
-                  variant="secondary"
-                  icon="message-circle"
-                  label={`Message ${owner.name.split(' ')[0]}`}
-                  onPress={() => router.push(`/thread/${owner.id}`)}
-                />
-              </>
-            )}
-          </Section>
-        )}
+                  </Section>
+                ) : null,
+            },
+            {
+              key: 'training',
+              title: 'Training & exercise',
+              node: (
+                <Section
+                  title="Training & exercise"
+                  action={canEdit ? { label: 'Log session', onPress: () => record('training') } : undefined}
+                >
+                  {horse.training.length === 0 ? (
+                    <Empty icon="activity" text="Log rides, lessons and lunging to keep track of work." />
+                  ) : (
+                    <Card style={{ paddingVertical: 0 }}>
+                      <View style={{ paddingVertical: space.md, borderBottomWidth: 0.5, borderBottomColor: colors.stone }}>
+                        <Small>Last 7 days</Small>
+                        <Text style={{ fontFamily: fonts.serif, fontSize: 26, color: colors.forest }}>
+                          {horse.training.filter((x) => x.date >= weekAgo).length} sessions · {Math.round(weekMinutes / 6) / 10}{' '}
+                          hrs
+                        </Text>
+                      </View>
+                      {[...horse.training]
+                        .sort((a, b) => (a.date < b.date ? 1 : -1))
+                        .slice(0, 6)
+                        .map((x, i, arr) => (
+                          <ListItem
+                            key={x.id}
+                            last={i === arr.length - 1}
+                            title={`${x.type} · ${x.minutes} min`}
+                            subtitle={`${relativeDay(x.date)}${x.notes ? ` — ${x.notes}` : ''}`}
+                          />
+                        ))}
+                    </Card>
+                  )}
+                </Section>
+              ),
+            },
+            {
+              key: 'owner',
+              title: 'Owner',
+              node:
+                (me.role === 'yard' || staff) && owner ? (
+                  <Section title="Owner">
+                    <Card style={{ paddingVertical: 0 }}>
+                      <ListItem
+                        title={owner.name}
+                        subtitle={`${owner.phone} · ${owner.email}`}
+                        onPress={staff ? undefined : () => router.push(`/client/${owner.id}`)}
+                      />
+                      <ListItem
+                        last
+                        title="Owner's emergency contact"
+                        subtitle={emergencyLabel(owner.emergency, owner.emergencyContact) || 'Not given'}
+                      />
+                    </Card>
+                    {!staff && on(db, 'messages') && (
+                      <>
+                        <Spacer h={space.sm} />
+                        <Button
+                          variant="secondary"
+                          icon="message-circle"
+                          label={`Message ${owner.name.split(' ')[0]}`}
+                          onPress={() => router.push(`/thread/${owner.id}`)}
+                        />
+                      </>
+                    )}
+                  </Section>
+                ) : null,
+            },
+          ]}
+        />
 
         {isOwner && (
           <Button

@@ -69,7 +69,15 @@ export default function NotificationsScreen() {
                     }}
                   >
                     <Icon
-                      name={n.kind === 'vaccination' ? 'shield' : n.kind === 'payment' ? 'credit-card' : 'user-check'}
+                      name={
+                        n.kind === 'vaccination'
+                          ? 'shield'
+                          : n.kind === 'payment'
+                            ? 'credit-card'
+                            : n.kind === 'farrier'
+                              ? 'tool'
+                              : 'user-check'
+                      }
                       size={16}
                       color={n.kind === 'vaccination' ? colors.rose : colors.forest}
                     />
