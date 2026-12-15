@@ -4,6 +4,7 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -500,15 +501,60 @@ export const styles = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center' },
 });
 
-/** Ask before doing something that can't be undone. Works on web and in the apps. */
+type ConfirmRequest = { message: string; onYes: () => void; yesLabel: string };
+let showConfirm: ((r: ConfirmRequest) => void) | undefined;
+
+/** Ask before doing something that can't be undone. Native alert in the apps, an in-app dialog on the web. */
 export function confirm(message: string, onYes: () => void, yesLabel = 'Delete') {
   if (Platform.OS === 'web') {
-    // eslint-disable-next-line no-alert
-    if (globalThis.confirm?.(message)) onYes();
+    if (showConfirm) showConfirm({ message, onYes, yesLabel });
+    else onYes();
     return;
   }
   Alert.alert(message, undefined, [
     { text: 'Cancel', style: 'cancel' },
     { text: yesLabel, style: 'destructive', onPress: onYes },
   ]);
+}
+
+/** Mount once at the root so `confirm` can show its dialog on the web. */
+export function ConfirmHost() {
+  const [req, setReq] = React.useState<ConfirmRequest | undefined>();
+  React.useEffect(() => {
+    showConfirm = setReq;
+    return () => {
+      showConfirm = undefined;
+    };
+  }, []);
+  if (!req) return null;
+  const close = () => setReq(undefined);
+  return (
+    <Modal transparent visible animationType="fade" onRequestClose={close}>
+      <Pressable
+        onPress={close}
+        style={{
+          flex: 1,
+          backgroundColor: 'rgba(27,53,38,0.45)',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: space.xl,
+        }}
+      >
+        <Pressable style={[styles.card, { width: '100%', maxWidth: 380, padding: space.xl }]}>
+          <Heading>{req.message}</Heading>
+          <Row style={{ marginTop: space.xl, justifyContent: 'flex-end' }}>
+            <Button small variant="secondary" label="Cancel" onPress={close} />
+            <Button
+              small
+              label={req.yesLabel}
+              onPress={() => {
+                close();
+                req.onYes();
+              }}
+            />
+          </Row>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
 }
