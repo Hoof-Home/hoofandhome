@@ -224,6 +224,27 @@ export default function HorseProfile() {
           </Card>
         </Section>
 
+        <Section title="Worming">
+          <Card style={{ paddingVertical: 4 }}>
+            <KeyValue label="WEC programme" value={horse.worming?.wec ? 'Yes' : 'No'} />
+            {horse.worming?.wec && (
+              <KeyValue
+                label="Last WEC"
+                value={
+                  horse.worming.lastWec
+                    ? `${formatDate(horse.worming.lastWec, { year: true })}${horse.worming.wecResult ? ` · ${horse.worming.wecResult}` : ''}`
+                    : undefined
+                }
+              />
+            )}
+            <KeyValue
+              label="Last wormed"
+              value={horse.worming?.lastWormed ? formatDate(horse.worming.lastWormed, { year: true }) : undefined}
+            />
+            <KeyValue label="Wormer used" value={horse.worming?.wormer} last />
+          </Card>
+        </Section>
+
         <Section title="Tack & rugs">
           <Card style={{ paddingVertical: 4 }}>
             <KeyValue label="Saddle" value={horse.tack.saddle} />

@@ -54,6 +54,11 @@ function Reports() {
         'Straw',
         'Shavings',
         'Other bedding',
+        'WEC programme',
+        'Last WEC',
+        'WEC result',
+        'Last wormed',
+        'Wormer',
       ],
       ...horses.map((h) => [
         h.name,
@@ -68,6 +73,11 @@ function Reports() {
         h.bedding?.includes('Straw') ? 'Yes' : '',
         h.bedding?.includes('Shavings') ? 'Yes' : '',
         h.bedding?.includes('Other') ? h.beddingOther || 'Yes' : '',
+        h.worming?.wec ? 'Yes' : '',
+        h.worming?.lastWec ?? '',
+        h.worming?.wecResult ?? '',
+        h.worming?.lastWormed ?? '',
+        h.worming?.wormer ?? '',
       ]),
     ];
     const csv = rows.map((r) => r.map(q).join(',')).join('\n');

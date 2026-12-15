@@ -27,6 +27,7 @@ Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the 
 - Feeding: hay and haylage are tick boxes (a horse can have both), plus how much.
 - Bedding: Straw, Shavings or Other (with a note), as tick boxes.
 - Turnout: Winter and Summer drop-downs (Day, Night, Day & night, Kept in), plus optional notes.
+- Worming: whether the horse is on a worm egg count (WEC) programme, last WEC date and result, last wormed date and the wormer used.
 - Tack & rugs includes the horse's peg number, which owners can update.
 - Contacts: each horse has its own vet, farrier and physio, with tap-to-call numbers. Staff can see them.
 - Livery, barn, stable and turnout field are set by the yard owner only; owners see them read-only.

@@ -82,6 +82,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 }
               }
             }
+            // Worming came later: sample horses pick up their sample worming record.
+            if (parsed.horses.some((h) => !h.worming)) {
+              const sample = seed().horses;
+              for (const h of parsed.horses) h.worming ??= sample.find((y) => y.id === h.id)?.worming ?? { wec: false };
+            }
             // Tack notes became a peg number: sample horses pick up their sample peg.
             {
               const sample = seed().horses;

@@ -1,12 +1,15 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
 import {
   Body,
   Button,
   Card,
+  Checkbox,
   Checkboxes,
   Chips,
+  DateField,
   Field,
   KeyValue,
   Screen,
@@ -20,7 +23,7 @@ import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
 import { BEDDINGS, FORAGES, TURNOUT_TIMES } from '@/data/types';
 import type { Contact, ContactKind, Horse, LiveryType, TurnoutTime } from '@/data/types';
-import { barnsOf, horseBarn, uid } from '@/data/util';
+import { barnsOf, horseBarn, today, uid } from '@/data/util';
 import { space } from '@/theme';
 import { only } from '@/components/guards';
 
@@ -50,6 +53,32 @@ function blankHorse(ownerId: string): Horse {
   };
 }
 
+/** A date that may not have been recorded yet: an "Add date" button until it has, then the date with a way to clear it. */
+function OptionalDate({ label, value, onChange }: { label: string; value?: string; onChange: (v?: string) => void }) {
+  if (!value) {
+    return (
+      <View style={{ marginBottom: space.md }}>
+        <Small style={{ marginBottom: 6 }}>{label}: not recorded</Small>
+        <Button
+          small
+          variant="secondary"
+          icon="calendar"
+          label={`Add ${label.toLowerCase()} date`}
+          onPress={() => onChange(today())}
+        />
+      </View>
+    );
+  }
+  return (
+    <>
+      <DateField label={label} value={value} onChange={onChange} />
+      <Pressable onPress={() => onChange(undefined)} style={{ marginTop: -6, marginBottom: space.md }}>
+        <Small style={{ textDecorationLine: 'underline' }}>Clear date</Small>
+      </Pressable>
+    </>
+  );
+}
+
 /** Add a new horse, or edit every detail of an existing one. */
 function EditHorse() {
   const { id, vet, contacts } = useLocalSearchParams<{ id?: string; vet?: string; contacts?: string }>();
@@ -66,6 +95,9 @@ function EditHorse() {
   const set = <K extends keyof Horse>(k: K, v: Horse[K]) => setH((p) => ({ ...p, [k]: v }));
   const setFeed = (k: keyof Horse['feeding'], v: string) => setH((p) => ({ ...p, feeding: { ...p.feeding, [k]: v } }));
   const setTack = (k: keyof Horse['tack'], v: string) => setH((p) => ({ ...p, tack: { ...p.tack, [k]: v } }));
+
+  const setWorm = (patch: Partial<NonNullable<Horse['worming']>>) =>
+    setH((p) => ({ ...p, worming: { wec: false, ...p.worming, ...patch } }));
 
   const setContact = (k: ContactKind, f: keyof Contact, v: string) =>
     setH((p) => ({
@@ -300,6 +332,29 @@ function EditHorse() {
               placeholder="e.g. Wood pellets, rubber matting"
             />
           )}
+        </Section>
+
+        <Section title="Worming">
+          <Checkbox label="On a worm egg count (WEC) programme" value={!!h.worming?.wec} onChange={(v) => setWorm({ wec: v })} />
+          <Spacer h={space.sm} />
+          {h.worming?.wec && (
+            <>
+              <OptionalDate label="Last WEC" value={h.worming.lastWec} onChange={(v) => setWorm({ lastWec: v })} />
+              <Field
+                label="WEC result"
+                value={h.worming.wecResult ?? ''}
+                onChangeText={(v) => setWorm({ wecResult: v })}
+                placeholder="e.g. 50 epg"
+              />
+            </>
+          )}
+          <OptionalDate label="Last wormed" value={h.worming?.lastWormed} onChange={(v) => setWorm({ lastWormed: v })} />
+          <Field
+            label="Wormer used"
+            value={h.worming?.wormer ?? ''}
+            onChangeText={(v) => setWorm({ wormer: v })}
+            placeholder="e.g. Equest Pramox"
+          />
         </Section>
 
         <Section title="Tack & rugs">

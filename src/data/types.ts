@@ -61,6 +61,14 @@ export type Bedding = (typeof BEDDINGS)[number];
 export const TURNOUT_TIMES = ['Day', 'Night', 'Day & night', 'Kept in'] as const;
 export type TurnoutTime = (typeof TURNOUT_TIMES)[number];
 
+export type Worming = {
+  wec: boolean; // on a worm egg count programme: tested before worming
+  lastWec?: string; // YYYY-MM-DD
+  wecResult?: string; // eggs per gram, e.g. "50 epg"
+  lastWormed?: string; // YYYY-MM-DD
+  wormer?: string; // product used
+};
+
 export type Contact = { name: string; phone: string; practice?: string };
 export type ContactKind = 'vet' | 'farrier' | 'physio';
 
@@ -92,6 +100,7 @@ export type Horse = {
   beddingOther?: string; // what "Other" bedding is
   tack: { saddle: string; bridle: string; bit: string; rugs: string; boots: string; peg?: string; notes: string };
   quirks: string;
+  worming?: Worming;
   contacts?: Partial<Record<ContactKind, Contact>>; // the horse's own vet, farrier and physio
   documents: HorseDoc[];
   vaccinations: Vaccination[];

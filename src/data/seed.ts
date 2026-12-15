@@ -160,6 +160,7 @@ export function seed(): DB {
           notes: 'Feed AM first — she bangs the door.',
         },
         bedding: ['Shavings'],
+        worming: { wec: true, lastWec: d(-40), wecResult: '50 epg', lastWormed: d(-180), wormer: 'Equest Pramox' },
         contacts: {
           vet: { name: 'Ashby Equine Vets', phone: '01530 412 800', practice: 'Dr Clare Holt' },
           farrier: { name: 'Will Barker', phone: '07700 900 214' },
@@ -211,6 +212,7 @@ export function seed(): DB {
           notes: '',
         },
         bedding: ['Straw'],
+        worming: { wec: true, lastWec: d(-25), wecResult: '350 epg', lastWormed: d(-21), wormer: 'Panacur' },
         contacts: {
           vet: { name: 'Ashby Equine Vets', phone: '01530 412 800' },
           farrier: { name: 'Will Barker', phone: '07700 900 214' },
@@ -256,6 +258,7 @@ export function seed(): DB {
         },
         bedding: ['Other'],
         beddingOther: 'Rubber matting, banked shavings',
+        worming: { wec: false, lastWormed: d(-60), wormer: 'Eqvalan Duo' },
         contacts: {
           vet: { name: 'Rossdales Equine', phone: '01638 577 754', practice: 'Mr Patel' },
           farrier: { name: 'Sam Cole', phone: '07700 900 561' },
@@ -291,6 +294,7 @@ export function seed(): DB {
         quirks: 'Will try to eat your coat pockets.',
         feeding: { am: 'Chaff and balancer', pm: 'Chaff', forage: ['Hay'], hay: '1 net', supplements: '', notes: '' },
         bedding: ['Straw'],
+        worming: { wec: true, lastWec: d(-90), wecResult: 'Under 50 epg' },
       }),
     ],
     stables: [
