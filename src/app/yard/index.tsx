@@ -40,7 +40,7 @@ export default function YardToday() {
       {on(db, 'noticeboard') && <NoticeTicker db={db} />}
 
       <Row style={{ marginBottom: space.xl }} gap={space.sm}>
-        <Stat value={db.horses.length} label="Horses" onPress={() => router.push('/yard/yard')} />
+        <Stat value={db.horses.length} label="Horses" onPress={() => router.push('/yard/horses')} />
         <Stat value={vetCare.length} label="Vet care" alert={vetCare.length > 0} />
         {staff || !on(db, 'billing') ? (
           <Stat value={attention} label="To do" alert={attention > 0} onPress={() => router.push('/attention')} />

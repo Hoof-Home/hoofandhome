@@ -15,6 +15,7 @@ export default function YardLayout() {
       roles={['yard', 'staff']}
       tabs={[
         { name: 'index', title: 'Today', icon: 'sun', headerShown: false },
+        { name: 'horses', title: 'Horses', icon: 'heart' },
         { name: 'yard', title: 'Yard', icon: 'grid' },
         { name: 'diary', title: 'Diary', icon: 'calendar' },
         { name: 'messages', title: 'Messages', icon: 'message-circle', badge: unread, hidden: staff || !on(db, 'messages') },
