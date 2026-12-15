@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 
 import { DB_VERSION, DEFAULT_PRICE_ITEMS, SEED_ARENAS, STAFF_USER, seed, seedBookings, seedLessons } from './seed';
 import type { DB, User } from './types';
-import { today } from './util';
+import { fixArticlePrefixes, today } from './util';
 
 /**
  * Demo data store: the whole yard lives in one object, saved on the device.
@@ -71,6 +71,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           if (parsed.version === DB_VERSION) {
             // Barns came after version 5: older saves get one barn per existing stable block.
             if (!parsed.yard.barns) parsed.yard.barns = [...new Set(parsed.stables.map((s) => s.block))];
+            fixArticlePrefixes(parsed);
             // Winter and summer turnout came later: sample horses pick up their sample routine.
             if (parsed.horses.some((h) => !h.turnoutWinter && !h.turnoutSummer)) {
               const sample = seed().horses;

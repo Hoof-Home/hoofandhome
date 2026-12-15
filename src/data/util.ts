@@ -12,11 +12,33 @@ export function stableNumber(name: string): number | undefined {
   return m ? Number(m[1]) : undefined;
 }
 
-/** The short name a barn's stables are numbered with: "Top Barn" → "Top", unless another barn starts the same way. */
+/** The short name a barn's stables are numbered with: "Top Barn" → "Top", "The Mews" → "Mews", unless another barn starts the same way. */
 export function stablePrefix(db: DB, barn: string): string {
-  const first = barn.split(/\s+/)[0];
-  const clash = barnsOf(db).some((b) => b !== barn && b.split(/\s+/)[0] === first);
-  return clash ? barn : first;
+  const first = keyWord(barn);
+  const clash = barnsOf(db).some((b) => b !== barn && keyWord(b) === first);
+  return clash ? barn.replace(LEADING_ARTICLE, '') : first;
+}
+
+const LEADING_ARTICLE = /^(the|a|an)\s+(?=\S)/i;
+
+/** The first word of a barn's name that says which barn it is: "The Mews" → "Mews". */
+function keyWord(barn: string): string {
+  return barn.trim().replace(LEADING_ARTICLE, '').split(/\s+/)[0];
+}
+
+/** Stables numbered before "The", "A" or "An" was skipped ("The 1" in The Mews) take the barn's proper prefix. */
+export function fixArticlePrefixes(d: DB): void {
+  for (const s of d.stables) {
+    const m = s.name.match(/^(the|a|an)\s+(\d+)$/i);
+    if (
+      m &&
+      s.block
+        .trim()
+        .toLowerCase()
+        .startsWith(m[1].toLowerCase() + ' ')
+    )
+      s.name = `${stablePrefix(d, s.block)} ${m[2]}`;
+  }
 }
 
 /**
