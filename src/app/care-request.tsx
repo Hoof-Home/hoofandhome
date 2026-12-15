@@ -17,14 +17,16 @@ function CareRequestScreen() {
   const horses = db.horses.filter((h) => h.ownerId === me.id);
   const [horseId, setHorseId] = useState<string | undefined>(horses[0]?.id);
   const [date, setDate] = useState(today());
+  const [fullLivery, setFullLivery] = useState(false);
   const [keepIn, setKeepIn] = useState(false);
+  const [farrier, setFarrier] = useState(false);
   const [haynetAM, setHaynetAM] = useState(false);
   const [haynetPM, setHaynetPM] = useState(false);
   const [otherOn, setOtherOn] = useState(false);
   const [other, setOther] = useState('');
 
-  const req = { keepIn, haynetAM, haynetPM, other: otherOn && other.trim() ? other.trim() : undefined };
-  const ready = !!horseId && (keepIn || haynetAM || haynetPM || !!req.other);
+  const req = { fullLivery, keepIn, farrier, haynetAM, haynetPM, other: otherOn && other.trim() ? other.trim() : undefined };
+  const ready = !!horseId && (fullLivery || keepIn || farrier || haynetAM || haynetPM || !!req.other);
 
   const send = () => {
     if (!ready || !horseId) return;
@@ -66,7 +68,19 @@ function CareRequestScreen() {
         )}
         <DateField label="When" value={date} onChange={setDate} />
         <Section title="Please">
+          <Toggle
+            label="Full livery"
+            hint="The yard does all of your horse's care for the day"
+            value={fullLivery}
+            onChange={setFullLivery}
+          />
           <Toggle label="Keep in" value={keepIn} onChange={setKeepIn} />
+          <Toggle
+            label="Farrier"
+            hint="The farrier is coming: please have your horse in and ready"
+            value={farrier}
+            onChange={setFarrier}
+          />
           <Toggle label="Haynet in the morning" value={haynetAM} onChange={setHaynetAM} />
           <Toggle label="Haynet in the evening" value={haynetPM} onChange={setHaynetPM} />
           <Toggle label="Something else" value={otherOn} onChange={setOtherOn} />

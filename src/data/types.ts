@@ -139,7 +139,9 @@ export type CareRequest = {
   ownerId: string;
   horseId: string;
   date: string;
+  fullLivery?: boolean; // the yard does all the horse's care that day
   keepIn: boolean;
+  farrier?: boolean; // have the horse in and ready for the farrier
   haynetAM: boolean;
   haynetPM: boolean;
   other?: string;

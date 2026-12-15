@@ -70,8 +70,22 @@ export function formatTime(isoTs: string): string {
 }
 
 /** "Keep in · Morning haynet · Evening haynet · Fly mask off" */
-export function careLabel(r: { keepIn: boolean; haynetAM: boolean; haynetPM: boolean; other?: string }): string {
-  return [r.keepIn && 'Keep in', r.haynetAM && 'Morning haynet', r.haynetPM && 'Evening haynet', r.other]
+export function careLabel(r: {
+  fullLivery?: boolean;
+  keepIn: boolean;
+  farrier?: boolean;
+  haynetAM: boolean;
+  haynetPM: boolean;
+  other?: string;
+}): string {
+  return [
+    r.fullLivery && 'Full livery',
+    r.keepIn && 'Keep in',
+    r.farrier && 'Farrier',
+    r.haynetAM && 'Morning haynet',
+    r.haynetPM && 'Evening haynet',
+    r.other,
+  ]
     .filter(Boolean)
     .join(' · ');
 }

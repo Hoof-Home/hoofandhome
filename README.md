@@ -24,7 +24,7 @@ Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the 
 - Book 30-minute lessons in the indoor arena. Times other people have booked show as taken. Pick a day, choose any open time on the hour or half past, choose a horse and add a note. You can cancel later, and the yard is told either way.
 - Request extra services, such as rug changes, clipping or holding for the farrier.
 - Message the yard team, and read the yard noticeboard.
-- Tell the yard: ask for a horse to be kept in, a haynet in the morning or evening, or something else (a short note). The owner is told when the yard marks it done or not done.
+- Tell the yard: ask for full livery for the day, the horse to be kept in, to be ready for the farrier, a haynet in the morning or evening, or something else (a short note). The owner is told when the yard marks it done or not done.
 - Notifications (bell on the home screen, and pushed to the phone): new lesson times to book, answers to requests, and vaccination reminders 30 and 14 days before a booster is due, 48 and 24 hours before, then every day while it's overdue.
 - See their account: a running statement of invoices and payments, with the balance after each.
 

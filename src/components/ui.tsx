@@ -310,6 +310,8 @@ export function Toggle({
         onValueChange={onChange}
         trackColor={{ true: colors.forest, false: colors.stone }}
         thumbColor={colors.paper}
+        // On the web the "on" knob has its own colour (teal by default).
+        {...(Platform.OS === 'web' ? ({ activeThumbColor: colors.paper } as object) : null)}
       />
     </Row>
   );
