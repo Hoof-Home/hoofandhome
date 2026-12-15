@@ -5,6 +5,7 @@ import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import type { DB, Horse } from '@/data/types';
 import {
   addDays,
+  careLabel,
   formatDate,
   horseBarn,
   hourLabel,
@@ -147,6 +148,8 @@ export type AgendaItem = {
   subtitle: string;
   tone: 'moss' | 'saddle' | 'rose' | 'oat' | 'forest';
   onPress?: () => void;
+  /** Owner requests show in their own 'Requests' list under each day. */
+  group?: 'requests';
 };
 
 export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string; yardView?: 'yard' | 'staff' }): AgendaItem[] {
@@ -228,6 +231,45 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string;
       onPress: opts.yardView === 'staff' ? undefined : () => router.push({ pathname: '/lessons', params: { date: l.date } }),
     });
   }
+  // Requests from horse owners: the yard and staff see every horse's, owners see their own.
+  const ownerName = (id: string) => db.users.find((u) => u.id === id)?.name;
+  const requestPress = (horseId: string) =>
+    opts.ownerId ? () => router.push(`/horse/${horseId}`) : () => router.push('/attention');
+  for (const r of on(db, 'requests') ? db.careRequests : []) {
+    if (opts.ownerId && r.ownerId !== opts.ownerId) continue;
+    if (!horseOk(r.horseId)) continue;
+    items.push({
+      id: `cr-${r.id}`,
+      date: r.date,
+      sortKey: r.at,
+      icon: r.status === 'Done' ? 'check-circle' : r.status === 'Not done' ? 'x-circle' : 'message-square',
+      title: `${horseName(r.horseId) ?? 'Horse'} · ${careLabel(r)}`,
+      subtitle: [opts.ownerId ? undefined : `From ${ownerName(r.ownerId) ?? 'owner'}`, r.status === 'Sent' ? 'Waiting' : r.status]
+        .filter(Boolean)
+        .join(' · '),
+      tone: r.status === 'Sent' ? 'saddle' : r.status === 'Done' ? 'moss' : 'rose',
+      onPress: requestPress(r.horseId),
+      group: 'requests',
+    });
+  }
+  for (const r of on(db, 'services') ? db.serviceRequests : []) {
+    if (opts.ownerId && r.ownerId !== opts.ownerId) continue;
+    if (!horseOk(r.horseId)) continue;
+    const service = db.services.find((s) => s.id === r.serviceId);
+    items.push({
+      id: `sr-${r.id}`,
+      date: r.date,
+      sortKey: '~' + r.id,
+      icon: r.status === 'Done' ? 'check-circle' : 'shopping-bag',
+      title: `${horseName(r.horseId) ?? 'Horse'} · ${service?.name ?? 'Extra service'}`,
+      subtitle: [opts.ownerId ? undefined : `From ${ownerName(r.ownerId) ?? 'owner'}`, r.status, r.notes]
+        .filter(Boolean)
+        .join(' · '),
+      tone: r.status === 'Done' ? 'moss' : 'saddle',
+      onPress: requestPress(r.horseId),
+      group: 'requests',
+    });
+  }
   return items.sort((a, b) => (a.date + a.sortKey < b.date + b.sortKey ? -1 : 1));
 }
 
@@ -268,7 +310,7 @@ export function AgendaList({ items, empty = 'Nothing planned.' }: { items: Agend
 export function UpcomingList({ items, days = 7 }: { items: AgendaItem[]; days?: number }) {
   const t = today();
   const end = addDays(t, days);
-  const upcoming = items.filter((i) => i.date >= t && i.date <= end);
+  const upcoming = items.filter((i) => !i.group && i.date >= t && i.date <= end);
   if (!upcoming.length) return <Empty icon="sun" text="A quiet week ahead." />;
   const groups = upcoming.reduce<Record<string, AgendaItem[]>>((acc, it) => {
     (acc[it.date] ||= []).push(it);
@@ -398,7 +440,8 @@ export function markedDays(items: AgendaItem[]): Record<string, string[]> {
 export function Diary({ items, actions }: { items: AgendaItem[]; actions: React.ReactNode }) {
   const [day, setDay] = useState(today());
   const marked = useMemo(() => markedDays(items), [items]);
-  const dayItems = items.filter((i) => i.date === day);
+  const dayItems = items.filter((i) => i.date === day && !i.group);
+  const dayRequests = items.filter((i) => i.date === day && i.group === 'requests');
   return (
     <>
       <MonthCalendar selected={day} onSelect={setDay} marked={marked} />
@@ -407,6 +450,12 @@ export function Diary({ items, actions }: { items: AgendaItem[]; actions: React.
         {relativeDay(day) === formatDate(day) ? formatDate(day) : `${relativeDay(day)} · ${formatDate(day)}`}
       </Eyebrow>
       <AgendaList items={dayItems} empty="Nothing in the diary for this day." />
+      {dayRequests.length > 0 && (
+        <>
+          <Eyebrow style={{ marginTop: space.lg, marginBottom: space.sm }}>{`Requests · ${dayRequests.length}`}</Eyebrow>
+          <AgendaList items={dayRequests} />
+        </>
+      )}
       <Row style={{ marginTop: space.md, flexWrap: 'wrap' }} gap={12}>
         <Legend colour={colors.saddle} label="Yard events" />
         <Legend colour={colors.rose} label="Vet" />
