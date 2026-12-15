@@ -26,18 +26,19 @@ function keyWord(barn: string): string {
   return barn.trim().replace(LEADING_ARTICLE, '').split(/\s+/)[0];
 }
 
-/** Stables numbered before "The", "A" or "An" was skipped ("The 1" in The Mews) take the barn's proper prefix. */
+/** Stables numbered with "The", "A" or "An" in front ("The 1" or "The Mews 1" in The Mews) lose it: "Mews 1". */
 export function fixArticlePrefixes(d: DB): void {
   for (const s of d.stables) {
-    const m = s.name.match(/^(the|a|an)\s+(\d+)$/i);
+    const m = s.name.match(/^(the|a|an)\s+(.*?)\s*(\d+)$/i);
     if (
-      m &&
-      s.block
+      !m ||
+      !s.block
         .trim()
         .toLowerCase()
         .startsWith(m[1].toLowerCase() + ' ')
     )
-      s.name = `${stablePrefix(d, s.block)} ${m[2]}`;
+      continue;
+    s.name = `${m[2] || stablePrefix(d, s.block)} ${m[3]}`;
   }
 }
 
