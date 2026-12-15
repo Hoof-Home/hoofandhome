@@ -1,0 +1,216 @@
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import React, { useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { Body, Button, Card, Chips, DateField, Field, IconButton, Row, Screen, Section, Small, Spacer } from '@/components/ui';
+import { useMe, useStore } from '@/data/store';
+import type { InvoiceLine } from '@/data/types';
+import { addDays, formatDate, money, today, uid } from '@/data/util';
+import { colors, fonts, space } from '@/theme';
+
+function nextNumber(numbers: string[]): string {
+  const parsed = numbers.map((n) => n.match(/^(.*?)(\d+)$/)).filter(Boolean) as RegExpMatchArray[];
+  if (!parsed.length) return 'INV-1001';
+  const best = parsed.reduce((a, b) => (Number(a[2]) > Number(b[2]) ? a : b));
+  return `${best[1]}${Number(best[2]) + 1}`;
+}
+
+/** Yard owner raises an invoice: pick the owner, add lines (or pull in requested services), then send. */
+export default function NewInvoice() {
+  const params = useLocalSearchParams<{ ownerId?: string }>();
+  const { db, mutate } = useStore();
+  const me = useMe();
+  const owners = db.users.filter((u) => u.role === 'owner');
+  const [ownerId, setOwnerId] = useState<string | undefined>(params.ownerId ?? owners[0]?.id);
+  const [lines, setLines] = useState<InvoiceLine[]>([]);
+  const [pulled, setPulled] = useState<string[]>([]);
+  const [issued, setIssued] = useState(today());
+  const [due, setDue] = useState(addDays(today(), 14));
+  const [note, setNote] = useState('');
+  const [desc, setDesc] = useState('');
+  const [qty, setQty] = useState('1');
+  const [price, setPrice] = useState('');
+
+  const owner = db.users.find((u) => u.id === ownerId);
+  const horses = db.horses.filter((h) => h.ownerId === ownerId);
+  const pending = db.serviceRequests.filter((r) => r.ownerId === ownerId && !r.invoiced && !pulled.includes(r.id));
+  const total = lines.reduce((s, l) => s + l.qty * l.unitPrice, 0);
+  const month = new Date().toLocaleString('en-GB', { month: 'short' });
+
+  const addLine = (description: string, q: number, unitPrice: number) =>
+    setLines((ls) => [...ls, { id: uid('l'), description, qty: q, unitPrice }]);
+
+  const save = (send: boolean) => {
+    if (!ownerId || !lines.length) return;
+    const id = uid('i');
+    const number = nextNumber(db.invoices.map((i) => i.number));
+    const now = new Date().toISOString();
+    mutate((d) => {
+      d.invoices.push({
+        id,
+        number,
+        ownerId,
+        issued,
+        due,
+        lines,
+        status: send ? 'Sent' : 'Draft',
+        note: note.trim() || undefined,
+      });
+      for (const r of d.serviceRequests) if (pulled.includes(r.id)) r.invoiced = true;
+      if (send) {
+        const t = d.threads.find((x) => x.ownerId === ownerId);
+        const body = `New invoice ${number} for ${money(total)}, due ${formatDate(due)}. You'll find it under Account.`;
+        if (t) {
+          t.messages.push({ id: uid('m'), fromId: me.id, body, at: now });
+          t.lastReadByYard = now;
+        }
+      }
+    });
+    router.replace(`/invoice/${id}`);
+  };
+
+  return (
+    <>
+      <Stack.Screen options={{ title: 'New invoice' }} />
+      <Screen>
+        <Chips
+          label="Bill to"
+          options={owners.map((o) => o.name)}
+          value={owner?.name}
+          onChange={(n) => {
+            setOwnerId(owners.find((o) => o.name === n)?.id);
+            setLines([]);
+            setPulled([]);
+          }}
+        />
+
+        <Section title="Lines">
+          {lines.length === 0 ? (
+            <Body muted>Add livery, services or anything else below.</Body>
+          ) : (
+            <Card style={{ paddingVertical: 4 }}>
+              {lines.map((l) => (
+                <Row key={l.id} style={{ paddingVertical: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink }}>{l.description}</Text>
+                    <Small>
+                      {l.qty} × {money(l.unitPrice)}
+                    </Small>
+                  </View>
+                  <Text style={{ fontFamily: fonts.sansBold, fontSize: 14, color: colors.ink }}>
+                    {money(l.qty * l.unitPrice)}
+                  </Text>
+                  <IconButton name="x" color={colors.faint} onPress={() => setLines((ls) => ls.filter((x) => x.id !== l.id))} />
+                </Row>
+              ))}
+              <Row
+                style={{
+                  justifyContent: 'space-between',
+                  borderTopWidth: 0.5,
+                  borderTopColor: colors.stone,
+                  paddingVertical: 10,
+                }}
+              >
+                <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>Total</Text>
+                <Text style={{ fontFamily: fonts.serif, fontSize: 22, color: colors.forest }}>{money(total)}</Text>
+              </Row>
+            </Card>
+          )}
+        </Section>
+
+        {pending.length > 0 && (
+          <Section title="Requested services not yet billed">
+            {pending.map((r) => {
+              const s = db.services.find((x) => x.id === r.serviceId);
+              const h = db.horses.find((x) => x.id === r.horseId);
+              return (
+                <Row key={r.id} style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
+                  <Small style={{ flex: 1 }}>
+                    {s?.name} · {h?.name} · {formatDate(r.date)}
+                  </Small>
+                  <Button
+                    small
+                    variant="secondary"
+                    icon="plus"
+                    label={s ? money(s.price) : 'Add'}
+                    onPress={() => {
+                      if (s) addLine(`${s.name} — ${h?.name} (${formatDate(r.date, { weekday: false })})`, 1, s.price);
+                      setPulled((p) => [...p, r.id]);
+                    }}
+                  />
+                </Row>
+              );
+            })}
+          </Section>
+        )}
+
+        <Section title="Quick add">
+          <Row style={{ flexWrap: 'wrap' }}>
+            {horses.map((h) => (
+              <Button
+                key={h.id}
+                small
+                variant="secondary"
+                icon="home"
+                label={`${h.livery} livery — ${h.name} · ${money(db.yard.liveryPrices[h.livery])}`}
+                onPress={() => addLine(`${h.livery} livery — ${h.name} (${month})`, 1, db.yard.liveryPrices[h.livery])}
+              />
+            ))}
+            {db.services.map((s) => (
+              <Button key={s.id} small variant="secondary" label={s.name} onPress={() => addLine(s.name, 1, s.price)} />
+            ))}
+          </Row>
+        </Section>
+
+        <Section title="Custom line">
+          <Field label="Description" value={desc} onChangeText={setDesc} placeholder="e.g. Full livery — Bramble (Jan)" />
+          <Row>
+            <View style={{ width: 90 }}>
+              <Field label="Qty" keyboardType="number-pad" value={qty} onChangeText={(v) => setQty(v.replace(/[^\d.]/g, ''))} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Field
+                label="Price each (£)"
+                keyboardType="decimal-pad"
+                value={price}
+                onChangeText={(v) => setPrice(v.replace(/[^\d.]/g, ''))}
+              />
+            </View>
+          </Row>
+          <Button
+            small
+            variant="secondary"
+            icon="plus"
+            label="Add line"
+            disabled={!desc.trim() || !price}
+            onPress={() => {
+              addLine(desc.trim(), Number(qty) || 1, Number(price) || 0);
+              setDesc('');
+              setPrice('');
+              setQty('1');
+            }}
+          />
+        </Section>
+
+        <DateField label="Issued" value={issued} onChange={setIssued} />
+        <DateField label="Due" value={due} onChange={setDue} />
+        <Field
+          label="Note to owner (optional)"
+          multiline
+          value={note}
+          onChangeText={setNote}
+          placeholder="e.g. Bank details: Willowbrook Farm, 00-00-00 12345678"
+        />
+
+        <Button
+          label={`Send invoice${total ? ` · ${money(total)}` : ''}`}
+          icon="send"
+          onPress={() => save(true)}
+          disabled={!lines.length}
+        />
+        <Spacer h={space.sm} />
+        <Button variant="secondary" label="Save as draft" onPress={() => save(false)} disabled={!lines.length} />
+      </Screen>
+    </>
+  );
+}

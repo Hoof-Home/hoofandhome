@@ -1,0 +1,194 @@
+export type Role = 'yard' | 'owner';
+
+export type User = {
+  id: string;
+  role: Role;
+  name: string;
+  email: string;
+  phone: string;
+  emergencyContact?: string;
+  notes?: string;
+};
+
+export type LiveryType = 'Full' | 'Part' | 'DIY' | 'Grass' | 'Retirement';
+
+export type DocKind = 'passport' | 'vaccination' | 'insurance' | 'other';
+
+export type HorseDoc = {
+  id: string;
+  kind: DocKind;
+  title: string;
+  date: string; // YYYY-MM-DD
+  image?: string; // uri or data uri
+  notes?: string;
+};
+
+export type Vaccination = {
+  id: string;
+  type: string; // e.g. Equine flu, Tetanus
+  date: string;
+  nextDue?: string;
+  vet?: string;
+};
+
+export type TrainingEntry = {
+  id: string;
+  date: string;
+  type: string; // Flatwork, Jumping, Hack, Lunge, Lesson...
+  minutes: number;
+  notes?: string;
+};
+
+export type VisitKind = 'Vet' | 'Farrier' | 'Physio' | 'Dentist' | 'Saddler' | 'Other';
+
+export type Visit = {
+  id: string;
+  horseId: string;
+  kind: VisitKind;
+  date: string;
+  time?: string;
+  practitioner: string;
+  notes?: string;
+  done: boolean;
+};
+
+export type Horse = {
+  id: string;
+  ownerId: string;
+  name: string;
+  stableName?: string; // passport / show name
+  breed: string;
+  sex: 'Mare' | 'Gelding' | 'Stallion' | 'Filly' | 'Colt';
+  colour: string;
+  markings?: string;
+  yearOfBirth: number;
+  heightHands: string; // e.g. "16.2"
+  microchip?: string;
+  passportNumber?: string;
+  photo?: string;
+  livery: LiveryType;
+  stableId?: string;
+  paddockId?: string;
+  turnout: string; // e.g. "AM turnout, in overnight"
+  underVetCare: boolean;
+  vetCareNote?: string;
+  feeding: { am: string; pm: string; hay: string; supplements: string; notes: string };
+  tack: { saddle: string; bridle: string; bit: string; rugs: string; boots: string; notes: string };
+  quirks: string;
+  documents: HorseDoc[];
+  vaccinations: Vaccination[];
+  training: TrainingEntry[];
+};
+
+export type Stable = { id: string; name: string; block: string };
+
+export type Paddock = { id: string; name: string; notes: string; resting: boolean };
+
+export type Booking = {
+  id: string;
+  arena: string;
+  date: string;
+  hour: number; // start hour, 1 hour slots
+  ownerId: string;
+  horseId?: string;
+  note?: string;
+};
+
+export type EventKind = 'Competition' | 'Clinic' | 'Social' | 'Yard';
+
+export type YardEvent = {
+  id: string;
+  title: string;
+  kind: EventKind;
+  date: string;
+  time?: string;
+  location?: string;
+  description?: string;
+};
+
+export type Update = {
+  id: string;
+  title: string;
+  body: string;
+  date: string;
+  pinned: boolean;
+};
+
+export type Message = {
+  id: string;
+  fromId: string;
+  body: string;
+  at: string; // ISO timestamp
+  broadcast?: boolean;
+};
+
+export type Thread = {
+  id: string;
+  ownerId: string; // the horse owner this conversation is with
+  messages: Message[];
+  lastReadByOwner: string;
+  lastReadByYard: string;
+};
+
+export type Service = { id: string; name: string; price: number; unit: string };
+
+export type ServiceRequest = {
+  id: string;
+  ownerId: string;
+  horseId: string;
+  serviceId: string;
+  date: string;
+  notes?: string;
+  status: 'Requested' | 'Confirmed' | 'Done';
+  invoiced: boolean;
+};
+
+export type InvoiceLine = { id: string; description: string; qty: number; unitPrice: number };
+
+export type Invoice = {
+  id: string;
+  number: string;
+  ownerId: string;
+  issued: string;
+  due: string;
+  lines: InvoiceLine[];
+  status: 'Draft' | 'Sent';
+  note?: string;
+};
+
+export type Payment = {
+  id: string;
+  ownerId: string;
+  amount: number;
+  date: string;
+  method: string;
+  invoiceId?: string;
+};
+
+export type Yard = {
+  name: string;
+  address: string;
+  about: string;
+  arenas: string[];
+  arenaOpenHour: number;
+  arenaCloseHour: number;
+  liveryPrices: Record<LiveryType, number>; // monthly
+};
+
+export type DB = {
+  version: number;
+  yard: Yard;
+  users: User[];
+  horses: Horse[];
+  stables: Stable[];
+  paddocks: Paddock[];
+  visits: Visit[];
+  bookings: Booking[];
+  events: YardEvent[];
+  updates: Update[];
+  threads: Thread[];
+  services: Service[];
+  serviceRequests: ServiceRequest[];
+  invoices: Invoice[];
+  payments: Payment[];
+};

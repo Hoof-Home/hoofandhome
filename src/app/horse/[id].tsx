@@ -1,0 +1,405 @@
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import React, { useState } from 'react';
+import { Image, Modal, Pressable, Text, View } from 'react-native';
+
+import {
+  Body,
+  Button,
+  Card,
+  Empty,
+  HorseAvatar,
+  IconButton,
+  Icon,
+  KeyValue,
+  ListItem,
+  Pill,
+  Row,
+  Screen,
+  Section,
+  Small,
+  Spacer,
+  Title,
+  confirm,
+} from '@/components/ui';
+import { pickImage } from '@/data/images';
+import { useMe, useStore } from '@/data/store';
+import { goBack } from '@/data/nav';
+import type { DocKind } from '@/data/types';
+import { addDays, ageFrom, formatDate, relativeDay, today } from '@/data/util';
+import { colors, fonts, radius, space } from '@/theme';
+
+const DOC_LABEL: Record<DocKind, string> = {
+  passport: 'Passport',
+  vaccination: 'Vaccination record',
+  insurance: 'Insurance',
+  other: 'Document',
+};
+
+export default function HorseProfile() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { db, mutate } = useStore();
+  const me = useMe();
+  const [viewing, setViewing] = useState<string | undefined>();
+  const horse = db.horses.find((h) => h.id === id);
+
+  if (!horse) {
+    return (
+      <Screen>
+        <Empty text="This horse isn't on the yard any more." />
+      </Screen>
+    );
+  }
+
+  const isOwner = horse.ownerId === me.id;
+  const canEdit = isOwner || me.role === 'yard';
+  const owner = db.users.find((u) => u.id === horse.ownerId);
+  const stable = db.stables.find((s) => s.id === horse.stableId);
+  const paddock = db.paddocks.find((p) => p.id === horse.paddockId);
+  const visits = db.visits.filter((v) => v.horseId === horse.id).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const upcoming = visits.filter((v) => !v.done);
+  const past = visits
+    .filter((v) => v.done)
+    .reverse()
+    .slice(0, 4);
+  const t = today();
+  const weekAgo = addDays(t, -7);
+  const weekMinutes = horse.training.filter((x) => x.date >= weekAgo).reduce((s, x) => s + x.minutes, 0);
+  const record = (type: string) => router.push({ pathname: '/horse/record', params: { id: horse.id, type } });
+
+  const setPhoto = async () => {
+    const uri = await pickImage();
+    if (uri)
+      mutate((d) => {
+        const h = d.horses.find((x) => x.id === horse.id);
+        if (h) h.photo = uri;
+      });
+  };
+
+  const toggleVet = () =>
+    mutate((d) => {
+      const h = d.horses.find((x) => x.id === horse.id);
+      if (h) h.underVetCare = !h.underVetCare;
+    });
+
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: horse.name,
+          headerRight: canEdit
+            ? () => <IconButton name="edit-2" onPress={() => router.push(`/horse/edit?id=${horse.id}`)} />
+            : undefined,
+        }}
+      />
+      <Screen>
+        {/* Header */}
+        <View style={{ alignItems: 'center', marginBottom: space.xl }}>
+          <Pressable onPress={canEdit ? setPhoto : undefined}>
+            <HorseAvatar name={horse.name} colour={horse.colour} photo={horse.photo} size={112} />
+            {canEdit && (
+              <View
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  bottom: 0,
+                  backgroundColor: colors.forest,
+                  borderRadius: 16,
+                  padding: 7,
+                }}
+              >
+                <Icon name="camera" size={14} color={colors.cream} />
+              </View>
+            )}
+          </Pressable>
+          <Spacer h={space.md} />
+          <Title>{horse.name}</Title>
+          {!!horse.stableName && (
+            <Body muted style={{ fontFamily: fonts.serifItalic, fontSize: 18 }}>
+              {horse.stableName}
+            </Body>
+          )}
+          <Small style={{ marginTop: 4 }}>
+            {[`${ageFrom(horse.yearOfBirth)} yrs`, `${horse.heightHands}hh`, horse.colour, horse.sex].join(' · ')}
+          </Small>
+          <Row style={{ marginTop: space.md, flexWrap: 'wrap', justifyContent: 'center' }} gap={6}>
+            <Pill tone="moss" label={`${horse.livery} livery`} />
+            {stable && <Pill label={stable.name} />}
+            {horse.underVetCare && <Pill tone="rose" icon="plus-circle" label="Under vet care" />}
+          </Row>
+        </View>
+
+        {/* Vet care */}
+        {horse.underVetCare ? (
+          <Card tone="rose" style={{ marginBottom: space.xl }}>
+            <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.rose }}>Under vet care</Text>
+                <Body style={{ marginTop: 4 }}>{horse.vetCareNote || 'No details added.'}</Body>
+              </View>
+              {canEdit && <Button small variant="danger" label="Clear" onPress={toggleVet} />}
+            </Row>
+          </Card>
+        ) : (
+          canEdit && (
+            <Button
+              variant="secondary"
+              icon="plus-circle"
+              label="Mark as under vet care"
+              onPress={() => router.push(`/horse/edit?id=${horse.id}&vet=1`)}
+              style={{ marginBottom: space.xl }}
+            />
+          )
+        )}
+
+        {/* Quirks */}
+        <Section title="Quirks & needs">
+          <Card tone="saddle">
+            <Body>{horse.quirks || 'Nothing noted yet — add anything the yard team should know.'}</Body>
+          </Card>
+        </Section>
+
+        <Section title="Identity">
+          <Card style={{ paddingVertical: 4 }}>
+            <KeyValue label="Breed" value={horse.breed} />
+            <KeyValue label="Sex" value={horse.sex} />
+            <KeyValue label="Colour" value={horse.colour} />
+            <KeyValue label="Markings" value={horse.markings} />
+            <KeyValue label="Born" value={`${horse.yearOfBirth} (${ageFrom(horse.yearOfBirth)} yrs)`} />
+            <KeyValue label="Height" value={`${horse.heightHands} hh`} />
+            <KeyValue label="Microchip" value={horse.microchip} />
+            <KeyValue label="Passport no." value={horse.passportNumber} last />
+          </Card>
+        </Section>
+
+        <Section title="At the yard">
+          <Card style={{ paddingVertical: 4 }}>
+            <KeyValue label="Livery" value={horse.livery} />
+            <KeyValue label="Stable" value={stable?.name} />
+            <KeyValue
+              label="Turnout field"
+              value={paddock ? `${paddock.name}${paddock.notes ? ` · ${paddock.notes}` : ''}` : undefined}
+            />
+            <KeyValue label="Turnout routine" value={horse.turnout} last />
+          </Card>
+        </Section>
+
+        <Section title="Feeding">
+          <Card style={{ paddingVertical: 4 }}>
+            <KeyValue label="Morning" value={horse.feeding.am} />
+            <KeyValue label="Evening" value={horse.feeding.pm} />
+            <KeyValue label="Hay / haylage" value={horse.feeding.hay} />
+            <KeyValue label="Supplements" value={horse.feeding.supplements} />
+            <KeyValue label="Notes" value={horse.feeding.notes} last />
+          </Card>
+        </Section>
+
+        <Section title="Tack & rugs">
+          <Card style={{ paddingVertical: 4 }}>
+            <KeyValue label="Saddle" value={horse.tack.saddle} />
+            <KeyValue label="Bridle" value={horse.tack.bridle} />
+            <KeyValue label="Bit" value={horse.tack.bit} />
+            <KeyValue label="Rugs" value={horse.tack.rugs} />
+            <KeyValue label="Boots" value={horse.tack.boots} />
+            <KeyValue label="Notes" value={horse.tack.notes} last />
+          </Card>
+        </Section>
+
+        <Section
+          title="Vet, farrier & physio"
+          action={canEdit ? { label: 'Add visit', onPress: () => record('visit') } : undefined}
+        >
+          {visits.length === 0 ? (
+            <Empty icon="tool" text="No visits booked." />
+          ) : (
+            <Card style={{ paddingVertical: 0 }}>
+              {[...upcoming, ...past].map((v, i, arr) => (
+                <ListItem
+                  key={v.id}
+                  last={i === arr.length - 1}
+                  title={`${v.kind} · ${v.practitioner}`}
+                  subtitle={`${v.done ? formatDate(v.date, { year: true }) : relativeDay(v.date)}${v.time ? ` at ${v.time}` : ''}${v.notes ? ` — ${v.notes}` : ''}`}
+                  right={
+                    v.done ? (
+                      <Pill label="Done" />
+                    ) : canEdit ? (
+                      <Button
+                        small
+                        variant="secondary"
+                        label="Done"
+                        onPress={() =>
+                          mutate((d) => {
+                            const x = d.visits.find((y) => y.id === v.id);
+                            if (x) x.done = true;
+                          })
+                        }
+                      />
+                    ) : (
+                      <Pill tone="saddle" label="Booked" />
+                    )
+                  }
+                />
+              ))}
+            </Card>
+          )}
+        </Section>
+
+        <Section title="Vaccinations" action={canEdit ? { label: 'Add', onPress: () => record('vaccination') } : undefined}>
+          {horse.vaccinations.length === 0 ? (
+            <Empty icon="shield" text="No vaccinations recorded." />
+          ) : (
+            <Card style={{ paddingVertical: 0 }}>
+              {horse.vaccinations.map((v, i) => {
+                const overdue = !!v.nextDue && v.nextDue < t;
+                const soon = !!v.nextDue && !overdue && v.nextDue <= addDays(t, 60);
+                return (
+                  <ListItem
+                    key={v.id}
+                    last={i === horse.vaccinations.length - 1}
+                    title={v.type}
+                    subtitle={`Given ${formatDate(v.date, { year: true })}${v.vet ? ` · ${v.vet}` : ''}`}
+                    right={
+                      v.nextDue ? (
+                        <Pill
+                          tone={overdue ? 'rose' : soon ? 'saddle' : 'moss'}
+                          label={overdue ? 'Overdue' : `Due ${formatDate(v.nextDue, { weekday: false, year: true })}`}
+                        />
+                      ) : undefined
+                    }
+                  />
+                );
+              })}
+            </Card>
+          )}
+        </Section>
+
+        <Section
+          title="Passport & documents"
+          action={canEdit ? { label: 'Upload', onPress: () => record('document') } : undefined}
+        >
+          {horse.documents.length === 0 ? (
+            <Empty icon="file" text="Add photos of the passport, vaccination card and insurance." />
+          ) : (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {horse.documents.map((doc) => (
+                <Pressable
+                  key={doc.id}
+                  onPress={() => doc.image && setViewing(doc.image)}
+                  style={{
+                    width: '48%',
+                    backgroundColor: colors.paper,
+                    borderRadius: radius.md,
+                    borderWidth: 0.5,
+                    borderColor: colors.stone,
+                    overflow: 'hidden',
+                  }}
+                >
+                  {doc.image ? (
+                    <Image source={{ uri: doc.image }} style={{ width: '100%', height: 110 }} resizeMode="cover" />
+                  ) : (
+                    <View style={{ height: 110, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.oat }}>
+                      <Icon name="file-text" size={28} color={colors.faint} />
+                    </View>
+                  )}
+                  <View style={{ padding: space.sm }}>
+                    <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink }} numberOfLines={1}>
+                      {doc.title}
+                    </Text>
+                    <Small>
+                      {DOC_LABEL[doc.kind]} · {formatDate(doc.date, { weekday: false, year: true })}
+                    </Small>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </Section>
+
+        <Section
+          title="Training & exercise"
+          action={canEdit ? { label: 'Log session', onPress: () => record('training') } : undefined}
+        >
+          {horse.training.length === 0 ? (
+            <Empty icon="activity" text="Log rides, lessons and lunging to keep track of work." />
+          ) : (
+            <Card style={{ paddingVertical: 0 }}>
+              <View style={{ paddingVertical: space.md, borderBottomWidth: 0.5, borderBottomColor: colors.stone }}>
+                <Small>Last 7 days</Small>
+                <Text style={{ fontFamily: fonts.serif, fontSize: 26, color: colors.forest }}>
+                  {horse.training.filter((x) => x.date >= weekAgo).length} sessions · {Math.round(weekMinutes / 6) / 10} hrs
+                </Text>
+              </View>
+              {[...horse.training]
+                .sort((a, b) => (a.date < b.date ? 1 : -1))
+                .slice(0, 6)
+                .map((x, i, arr) => (
+                  <ListItem
+                    key={x.id}
+                    last={i === arr.length - 1}
+                    title={`${x.type} · ${x.minutes} min`}
+                    subtitle={`${relativeDay(x.date)}${x.notes ? ` — ${x.notes}` : ''}`}
+                  />
+                ))}
+            </Card>
+          )}
+        </Section>
+
+        {me.role === 'yard' && owner && (
+          <Section title="Owner">
+            <Card style={{ paddingVertical: 0 }}>
+              <ListItem
+                title={owner.name}
+                subtitle={`${owner.phone} · ${owner.email}`}
+                onPress={() => router.push(`/client/${owner.id}`)}
+              />
+              <ListItem last title="Emergency contact" subtitle={owner.emergencyContact || 'Not given'} />
+            </Card>
+            <Spacer h={space.sm} />
+            <Button
+              variant="secondary"
+              icon="message-circle"
+              label={`Message ${owner.name.split(' ')[0]}`}
+              onPress={() => router.push(`/thread/${owner.id}`)}
+            />
+          </Section>
+        )}
+
+        {isOwner && (
+          <Button
+            variant="danger"
+            label="Remove this horse"
+            onPress={() =>
+              confirm(
+                `Remove ${horse.name} and all their records?`,
+                () => {
+                  mutate((d) => {
+                    d.horses = d.horses.filter((h) => h.id !== horse.id);
+                    d.visits = d.visits.filter((v) => v.horseId !== horse.id);
+                    d.bookings = d.bookings.filter((b) => b.horseId !== horse.id);
+                  });
+                  goBack();
+                },
+                'Remove',
+              )
+            }
+          />
+        )}
+      </Screen>
+
+      <Modal visible={!!viewing} transparent animationType="fade" onRequestClose={() => setViewing(undefined)}>
+        <Pressable
+          onPress={() => setViewing(undefined)}
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(20,28,20,0.92)',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: space.lg,
+          }}
+        >
+          {viewing && <Image source={{ uri: viewing }} style={{ width: '100%', height: '80%' }} resizeMode="contain" />}
+          <Small style={{ color: colors.cream, marginTop: space.md }}>Tap to close</Small>
+        </Pressable>
+      </Modal>
+    </>
+  );
+}

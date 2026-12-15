@@ -1,0 +1,95 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+
+import { DB_VERSION, seed } from './seed';
+import type { DB, User } from './types';
+
+/**
+ * Demo data store: the whole yard lives in one object, saved on the device.
+ * Screens read `db` and change it with `mutate`. When a real backend (e.g. Supabase)
+ * is added, this file is the one place that changes.
+ */
+
+const DB_KEY = 'hoofandhome:db';
+const ME_KEY = 'hoofandhome:me';
+
+type Store = {
+  ready: boolean;
+  db: DB;
+  me: User | undefined;
+  signIn: (userId: string) => void;
+  signOut: () => void;
+  mutate: (recipe: (draft: DB) => void) => void;
+  resetDemo: () => void;
+};
+
+const Ctx = createContext<Store | null>(null);
+
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const [db, setDb] = useState<DB>(() => seed());
+  const [meId, setMeId] = useState<string | undefined>();
+  const [ready, setReady] = useState(false);
+  const loaded = useRef(false);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [raw, me] = await Promise.all([AsyncStorage.getItem(DB_KEY), AsyncStorage.getItem(ME_KEY)]);
+        if (raw) {
+          const parsed = JSON.parse(raw) as DB;
+          if (parsed.version === DB_VERSION) setDb(parsed);
+        }
+        if (me) setMeId(me);
+      } catch {
+        // Corrupt storage: fall back to the sample yard.
+      }
+      loaded.current = true;
+      setReady(true);
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (loaded.current) AsyncStorage.setItem(DB_KEY, JSON.stringify(db)).catch(() => {});
+  }, [db]);
+
+  const mutate = useCallback((recipe: (draft: DB) => void) => {
+    setDb((prev) => {
+      const draft = structuredClone(prev);
+      recipe(draft);
+      return draft;
+    });
+  }, []);
+
+  const signIn = useCallback((id: string) => {
+    setMeId(id);
+    AsyncStorage.setItem(ME_KEY, id).catch(() => {});
+  }, []);
+
+  const signOut = useCallback(() => {
+    setMeId(undefined);
+    AsyncStorage.removeItem(ME_KEY).catch(() => {});
+  }, []);
+
+  const resetDemo = useCallback(() => setDb(seed()), []);
+
+  const me = db.users.find((u) => u.id === meId);
+
+  const value = useMemo(
+    () => ({ ready, db, me, signIn, signOut, mutate, resetDemo }),
+    [ready, db, me, signIn, signOut, mutate, resetDemo],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useStore(): Store {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('useStore must be used inside StoreProvider');
+  return s;
+}
+
+const SIGNED_OUT: User = { id: '', role: 'owner', name: '', email: '', phone: '' };
+
+/** For screens that only make sense once signed in (the router keeps signed-out visitors on the welcome screen). */
+export function useMe(): User {
+  return useStore().me ?? SIGNED_OUT;
+}

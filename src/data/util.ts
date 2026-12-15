@@ -1,0 +1,148 @@
+import type { DB, Invoice } from './types';
+
+export function uid(prefix = 'id'): string {
+  return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function pad(n: number) {
+  return n < 10 ? `0${n}` : `${n}`;
+}
+
+export function toISODate(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export function today(): string {
+  return toISODate(new Date());
+}
+
+export function parseDate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+}
+
+export function addDays(iso: string, days: number): string {
+  const d = parseDate(iso);
+  d.setDate(d.getDate() + days);
+  return toISODate(d);
+}
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MONTHS_LONG = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+export function formatDate(iso: string, opts: { weekday?: boolean; year?: boolean } = {}): string {
+  if (!iso) return '';
+  const d = parseDate(iso);
+  const parts = [] as string[];
+  if (opts.weekday !== false) parts.push(DAYS[d.getDay()]);
+  parts.push(`${d.getDate()} ${MONTHS[d.getMonth()]}`);
+  if (opts.year) parts.push(`${d.getFullYear()}`);
+  return parts.join(' ');
+}
+
+export function relativeDay(iso: string): string {
+  const diff = Math.round((parseDate(iso).getTime() - parseDate(today()).getTime()) / 86400000);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Tomorrow';
+  if (diff === -1) return 'Yesterday';
+  return formatDate(iso);
+}
+
+export function formatTime(isoTs: string): string {
+  const d = new Date(isoTs);
+  const date = toISODate(d);
+  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return date === today() ? time : `${formatDate(date, { weekday: false })}, ${time}`;
+}
+
+export function hourLabel(h: number): string {
+  return `${pad(h)}:00`;
+}
+
+export function money(n: number): string {
+  const sign = n < 0 ? '−' : '';
+  return `${sign}£${Math.abs(n).toFixed(2)}`;
+}
+
+export function ageFrom(yearOfBirth: number): number {
+  return new Date().getFullYear() - yearOfBirth;
+}
+
+export function invoiceTotal(inv: Invoice): number {
+  return inv.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0);
+}
+
+export function invoicePaid(db: DB, inv: Invoice): number {
+  return db.payments.filter((p) => p.invoiceId === inv.id).reduce((s, p) => s + p.amount, 0);
+}
+
+export function invoiceOutstanding(db: DB, inv: Invoice): number {
+  return Math.max(0, invoiceTotal(inv) - invoicePaid(db, inv));
+}
+
+export type LedgerRow = {
+  id: string;
+  date: string;
+  label: string;
+  amount: number; // + charge, − payment
+  balance: number;
+  kind: 'invoice' | 'payment';
+  refId: string;
+};
+
+/** Running tally for one horse owner: invoices sent add to the balance, payments take it down. */
+export function ledger(db: DB, ownerId: string): LedgerRow[] {
+  const rows: Omit<LedgerRow, 'balance'>[] = [
+    ...db.invoices
+      .filter((i) => i.ownerId === ownerId && i.status === 'Sent')
+      .map((i) => ({
+        id: `inv-${i.id}`,
+        date: i.issued,
+        label: `Invoice ${i.number}`,
+        amount: invoiceTotal(i),
+        kind: 'invoice' as const,
+        refId: i.id,
+      })),
+    ...db.payments
+      .filter((p) => p.ownerId === ownerId)
+      .map((p) => ({
+        id: `pay-${p.id}`,
+        date: p.date,
+        label: `Payment · ${p.method}`,
+        amount: -p.amount,
+        kind: 'payment' as const,
+        refId: p.id,
+      })),
+  ].sort((a, b) => (a.date === b.date ? (a.kind === 'invoice' ? -1 : 1) : a.date < b.date ? -1 : 1));
+  let bal = 0;
+  return rows.map((r) => {
+    bal += r.amount;
+    return { ...r, balance: Math.round(bal * 100) / 100 };
+  });
+}
+
+export function balance(db: DB, ownerId: string): number {
+  const rows = ledger(db, ownerId);
+  return rows.length ? rows[rows.length - 1].balance : 0;
+}
+
+export function unreadCount(db: DB, ownerId: string, viewer: 'owner' | 'yard', meId: string): number {
+  const t = db.threads.find((x) => x.ownerId === ownerId);
+  if (!t) return 0;
+  const since = viewer === 'owner' ? t.lastReadByOwner : t.lastReadByYard;
+  return t.messages.filter((m) => m.at > since && m.fromId !== meId).length;
+}

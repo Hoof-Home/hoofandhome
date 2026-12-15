@@ -1,0 +1,71 @@
+import { router } from 'expo-router';
+import { Text } from 'react-native';
+
+import { BalanceCard, LedgerList } from '@/components/shared';
+import { Body, Button, Card, Pill, Row, Screen, Section, Small, Spacer } from '@/components/ui';
+import { useMe, useStore } from '@/data/store';
+import { balance, formatDate, invoiceOutstanding, money } from '@/data/util';
+import { colors, fonts, space } from '@/theme';
+
+export default function OwnerAccount() {
+  const { db } = useStore();
+  const me = useMe();
+  const open = db.invoices
+    .filter((i) => i.ownerId === me.id && i.status === 'Sent' && invoiceOutstanding(db, i) > 0)
+    .sort((a, b) => (a.due < b.due ? -1 : 1));
+  const requests = db.serviceRequests.filter((r) => r.ownerId === me.id).sort((a, b) => (a.date < b.date ? 1 : -1));
+
+  return (
+    <Screen>
+      <BalanceCard amount={balance(db, me.id)} label={`With ${db.yard.name}`} />
+      <Spacer h={space.xl} />
+
+      {open.length > 0 && (
+        <Section title="To pay">
+          {open.map((i) => (
+            <Card key={i.id} onPress={() => router.push(`/invoice/${i.id}`)} style={{ marginBottom: space.sm }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>Invoice {i.number}</Text>
+                <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>
+                  {money(invoiceOutstanding(db, i))}
+                </Text>
+              </Row>
+              <Small>Due {formatDate(i.due, { year: true })}</Small>
+            </Card>
+          ))}
+        </Section>
+      )}
+
+      <Section title="Statement">
+        <LedgerList db={db} ownerId={me.id} />
+      </Section>
+
+      <Section title="Services you've requested" action={{ label: 'Request', onPress: () => router.push('/service-request') }}>
+        {requests.length === 0 ? (
+          <Body muted>Ask the yard for extras like rug changes, clipping or holding for the farrier.</Body>
+        ) : (
+          requests.map((r) => {
+            const s = db.services.find((x) => x.id === r.serviceId);
+            const h = db.horses.find((x) => x.id === r.horseId);
+            return (
+              <Card key={r.id} style={{ marginBottom: space.sm }}>
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink, flex: 1 }}>
+                    {s?.name} · {h?.name}
+                  </Text>
+                  <Pill tone={r.status === 'Requested' ? 'saddle' : 'moss'} label={r.status} />
+                </Row>
+                <Small>
+                  {formatDate(r.date)} · {s ? `${money(s.price)} ${s.unit}` : ''}
+                  {r.notes ? ` · ${r.notes}` : ''}
+                </Small>
+              </Card>
+            );
+          })
+        )}
+      </Section>
+
+      <Button variant="secondary" icon="user" label="My profile" onPress={() => router.push('/profile')} />
+    </Screen>
+  );
+}

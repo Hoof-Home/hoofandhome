@@ -1,25 +1,40 @@
 {
   "expo": {
-    "name": "hoofandhome-tmp",
-    "slug": "hoofandhome-tmp",
+    "name": "Hoof & Home",
+    "slug": "hoofandhome",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.neappstech.hoofandhome"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1C311F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.neappstech.hoofandhome"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "favicon": "./assets/favicon.png",
+      "name": "Hoof & Home",
+      "backgroundColor": "#1C311F"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Hoof & Home uses your photos so you can add passport pages and vaccination records."
+        }
+      ]
+    ],
+    "scheme": "hoofandhome"
   }
 }

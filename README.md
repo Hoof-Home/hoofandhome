@@ -1,0 +1,81 @@
+# Hoof & Home
+
+**Horse management · people · yards.** A yard management app for livery yard owners and the horse owners who keep their horses there.
+
+Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the iPhone app, the Android app and a website.
+
+<p>
+  <img src="docs/screenshots/welcome.png" width="260" alt="Welcome screen" />
+  <img src="docs/screenshots/owner-home.png" width="260" alt="Horse owner home" />
+  <img src="docs/screenshots/horse.png" width="260" alt="Horse profile" />
+</p>
+
+## What it does
+
+**Horse owners**
+- Look after more than one horse. Each horse has a profile: name, passport name, breed, sex, colour, markings, age, height, microchip and passport number, plus a photo.
+- Keep care details for each horse: feeding (AM/PM, hay, supplements), tack and rugs, and quirks and needs.
+- Upload photos of the passport, vaccination cards and insurance.
+- Record vaccinations, with reminders when boosters are due or overdue.
+- Keep a training and exercise log with weekly totals.
+- Book vet, farrier, physio, dentist and saddler visits.
+- Flag a horse as **under vet care**, with care instructions. The yard team sees this flag everywhere.
+- Book the arena in one-hour slots.
+- Request extra services, such as rug changes, clipping or holding for the farrier.
+- Message the yard team, and read the yard noticeboard.
+- See their account: a running statement of invoices and payments, with the balance after each.
+
+**Yard owners**
+- Today dashboard showing horses under vet care, vaccinations due, service requests, the week ahead and the noticeboard.
+- Yard view with a stable map, turnout fields (including resting fields), turnout routines and livery clients.
+- Message one owner, or several or all of them at once. Each person receives it in their own private conversation.
+- Post updates to the noticeboard (pinned or not).
+- Add yard events (competitions, clinics, socials, yard closures) to the diary, with an optional announcement to everyone.
+- Raise invoices. Livery charges come from your monthly livery prices, and requested services can be pulled straight in. Then send the invoice and record payments.
+- See a running tally for each owner and the total owed to the yard.
+- Settings: yard details, arenas and opening hours, monthly livery prices, and the services price list.
+
+## Try it
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+npm install
+npm run web        # opens in your browser
+npm start          # then scan the QR code with the Expo Go app on your phone
+```
+
+The app runs in **demo mode** with a sample yard, Willowbrook Farm. On the first screen, choose whether to try it as the yard owner or as one of the horse owners. Your changes are saved on that device. To start over, use *Settings → Reset demo data*.
+
+## How it's built
+
+```
+src/
+  app/                  screens (Expo Router: each file is a screen)
+    index.tsx           welcome / choose an account
+    owner/              horse owner tabs: Home, My horses, Diary, Messages, Account
+    yard/               yard owner tabs: Today, Yard, Diary, Messages, Billing
+    horse/              horse profile, edit, and add-a-record (visit, vaccination, training, document)
+    invoice/ event/ client/ thread/   detail screens
+    booking.tsx  broadcast.tsx  notice.tsx  service-request.tsx  profile.tsx  yard-settings.tsx
+  components/           shared UI (ui.tsx), calendar, ledger, cards (shared.tsx), chat (ThreadView.tsx)
+  data/
+    types.ts            the data model
+    seed.ts             the sample yard
+    store.tsx           where data lives (on the device for now)
+    util.ts             dates, money, running-balance calculations
+  theme.ts              brand colours and fonts
+assets/                 logo, app icon, splash, arch pattern
+```
+
+**Brand:** Hunter Green `#1B3526`, Warm Cream `#F5E7D6`, Stone Taupe `#B8A38C` and Saddle Brown `#7A4A34`, with Montserrat for text and Playfair Display for headings. The app icon and logo files come from the Hoof & Home logo.
+
+Checks: `npm run typecheck`.
+
+## Next steps
+
+1. **Real accounts and shared data.** Right now each device keeps its own copy of the data. Connect a backend such as [Supabase](https://supabase.com), which provides sign-in, a database and file storage for passport photos and has a free tier. That way the yard and its owners see the same information. All data access goes through `src/data/store.tsx`, so that file is where the backend gets connected.
+2. **Inviting liveries.** Yard owners send an invite link, and horse owners sign up and join that yard.
+3. **Notifications.** Push alerts for new messages, invoices, bookings and vet-care changes.
+4. **Online payments.** For example Stripe or GoCardless, so invoices can be paid in the app.
+5. **App stores.** Build and submit with [EAS](https://docs.expo.dev/eas/) (`npx eas-cli build`). This needs an Apple Developer account (£79/year) and a Google Play account ($25, paid once).

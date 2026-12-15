@@ -1,0 +1,196 @@
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import React, { useState } from 'react';
+
+import { Button, Chips, Field, Screen, Section, Spacer, Toggle } from '@/components/ui';
+import { useMe, useStore } from '@/data/store';
+import { goBack } from '@/data/nav';
+import type { Horse, LiveryType } from '@/data/types';
+import { uid } from '@/data/util';
+import { space } from '@/theme';
+
+const SEXES = ['Mare', 'Gelding', 'Stallion', 'Filly', 'Colt'] as const;
+const LIVERIES = ['Full', 'Part', 'DIY', 'Grass', 'Retirement'] as const;
+const COLOURS = ['Bay', 'Dark bay', 'Chestnut', 'Grey', 'Black', 'Dun', 'Palomino', 'Skewbald', 'Piebald', 'Roan'] as const;
+
+function blankHorse(ownerId: string): Horse {
+  return {
+    id: uid('h'),
+    ownerId,
+    name: '',
+    breed: '',
+    sex: 'Gelding',
+    colour: 'Bay',
+    yearOfBirth: new Date().getFullYear() - 10,
+    heightHands: '',
+    livery: 'Full',
+    turnout: '',
+    underVetCare: false,
+    feeding: { am: '', pm: '', hay: '', supplements: '', notes: '' },
+    tack: { saddle: '', bridle: '', bit: '', rugs: '', boots: '', notes: '' },
+    quirks: '',
+    documents: [],
+    vaccinations: [],
+    training: [],
+  };
+}
+
+/** Add a new horse, or edit every detail of an existing one. */
+export default function EditHorse() {
+  const { id, vet } = useLocalSearchParams<{ id?: string; vet?: string }>();
+  const { db, mutate } = useStore();
+  const me = useMe();
+  const existing = db.horses.find((h) => h.id === id);
+  const [h, setH] = useState<Horse>(() => {
+    const base = existing ? structuredClone(existing) : blankHorse(me.id);
+    if (vet) base.underVetCare = true;
+    return base;
+  });
+  const isYard = me.role === 'yard';
+
+  const set = <K extends keyof Horse>(k: K, v: Horse[K]) => setH((p) => ({ ...p, [k]: v }));
+  const setFeed = (k: keyof Horse['feeding'], v: string) => setH((p) => ({ ...p, feeding: { ...p.feeding, [k]: v } }));
+  const setTack = (k: keyof Horse['tack'], v: string) => setH((p) => ({ ...p, tack: { ...p.tack, [k]: v } }));
+
+  const save = () => {
+    if (!h.name.trim()) return;
+    mutate((d) => {
+      const i = d.horses.findIndex((x) => x.id === h.id);
+      if (i >= 0) d.horses[i] = h;
+      else d.horses.push(h);
+    });
+    if (existing) goBack();
+    else router.replace(`/horse/${h.id}`);
+  };
+
+  const taken = new Set(db.horses.filter((x) => x.id !== h.id && x.stableId).map((x) => x.stableId));
+
+  return (
+    <>
+      <Stack.Screen options={{ title: existing ? `Edit ${existing.name}` : 'Add a horse' }} />
+      <Screen>
+        {vet ? (
+          <Section title="Vet care">
+            <Toggle
+              label="Under vet care"
+              value={h.underVetCare}
+              onChange={(v) => set('underVetCare', v)}
+              hint="Shows a flag for the yard team on every screen."
+            />
+            <Field
+              label="What the yard needs to know"
+              multiline
+              value={h.vetCareNote ?? ''}
+              onChangeText={(v) => set('vetCareNote', v)}
+              placeholder="e.g. Box rest, poultice near fore daily, vet recheck Friday"
+            />
+          </Section>
+        ) : null}
+
+        <Section title="The basics">
+          <Field label="Name" value={h.name} onChangeText={(v) => set('name', v)} placeholder="e.g. Bramble" />
+          <Field label="Passport / show name" value={h.stableName ?? ''} onChangeText={(v) => set('stableName', v)} />
+          <Field label="Breed" value={h.breed} onChangeText={(v) => set('breed', v)} placeholder="e.g. Irish Draught × TB" />
+          <Chips label="Sex" options={SEXES} value={h.sex} onChange={(v) => set('sex', v)} />
+          <Chips
+            label="Colour"
+            options={COLOURS}
+            value={COLOURS.find((c) => c === h.colour)}
+            onChange={(v) => set('colour', v)}
+          />
+          <Field label="Or describe the colour" value={h.colour} onChangeText={(v) => set('colour', v)} />
+          <Field
+            label="Markings"
+            value={h.markings ?? ''}
+            onChangeText={(v) => set('markings', v)}
+            placeholder="e.g. Star, near hind sock"
+          />
+          <Field
+            label="Year of birth"
+            keyboardType="number-pad"
+            value={String(h.yearOfBirth || '')}
+            onChangeText={(v) => set('yearOfBirth', Number(v.replace(/\D/g, '')) || 0)}
+          />
+          <Field
+            label="Height (hands)"
+            keyboardType="decimal-pad"
+            value={h.heightHands}
+            onChangeText={(v) => set('heightHands', v)}
+            placeholder="e.g. 16.2"
+          />
+          <Field label="Microchip number" value={h.microchip ?? ''} onChangeText={(v) => set('microchip', v)} />
+          <Field label="Passport number (UELN)" value={h.passportNumber ?? ''} onChangeText={(v) => set('passportNumber', v)} />
+        </Section>
+
+        <Section title="Livery & turnout">
+          <Chips label="Livery" options={LIVERIES} value={h.livery} onChange={(v) => set('livery', v as LiveryType)} />
+          {isYard && (
+            <>
+              <Chips
+                label="Stable"
+                options={['None', ...db.stables.filter((s) => !taken.has(s.id)).map((s) => s.name)]}
+                value={db.stables.find((s) => s.id === h.stableId)?.name ?? 'None'}
+                onChange={(name) => set('stableId', db.stables.find((s) => s.name === name)?.id)}
+              />
+              <Chips
+                label="Turnout field"
+                options={['None', ...db.paddocks.map((p) => p.name)]}
+                value={db.paddocks.find((p) => p.id === h.paddockId)?.name ?? 'None'}
+                onChange={(name) => set('paddockId', db.paddocks.find((p) => p.name === name)?.id)}
+              />
+            </>
+          )}
+          <Field
+            label="Turnout routine"
+            value={h.turnout}
+            onChangeText={(v) => set('turnout', v)}
+            placeholder="e.g. Out 8am–3pm, in overnight"
+          />
+        </Section>
+
+        <Section title="Feeding">
+          <Field label="Morning feed" value={h.feeding.am} onChangeText={(v) => setFeed('am', v)} />
+          <Field label="Evening feed" value={h.feeding.pm} onChangeText={(v) => setFeed('pm', v)} />
+          <Field label="Hay / haylage" value={h.feeding.hay} onChangeText={(v) => setFeed('hay', v)} />
+          <Field label="Supplements" value={h.feeding.supplements} onChangeText={(v) => setFeed('supplements', v)} />
+          <Field label="Feeding notes" multiline value={h.feeding.notes} onChangeText={(v) => setFeed('notes', v)} />
+        </Section>
+
+        <Section title="Tack & rugs">
+          <Field label="Saddle" value={h.tack.saddle} onChangeText={(v) => setTack('saddle', v)} />
+          <Field label="Bridle" value={h.tack.bridle} onChangeText={(v) => setTack('bridle', v)} />
+          <Field label="Bit" value={h.tack.bit} onChangeText={(v) => setTack('bit', v)} />
+          <Field label="Rugs" value={h.tack.rugs} onChangeText={(v) => setTack('rugs', v)} />
+          <Field label="Boots" value={h.tack.boots} onChangeText={(v) => setTack('boots', v)} />
+          <Field label="Tack notes" multiline value={h.tack.notes} onChangeText={(v) => setTack('notes', v)} />
+        </Section>
+
+        <Section title="Quirks & needs">
+          <Field
+            label="Anything the yard team should know"
+            multiline
+            value={h.quirks}
+            onChangeText={(v) => set('quirks', v)}
+            placeholder="Habits, handling tips, allergies, who they can't go out with…"
+          />
+        </Section>
+
+        {!vet && (
+          <Section title="Vet care">
+            <Toggle label="Under vet care" value={h.underVetCare} onChange={(v) => set('underVetCare', v)} />
+            {h.underVetCare && (
+              <Field
+                label="Care instructions"
+                multiline
+                value={h.vetCareNote ?? ''}
+                onChangeText={(v) => set('vetCareNote', v)}
+              />
+            )}
+          </Section>
+        )}
+
+        <Button label={existing ? 'Save changes' : 'Add horse'} onPress={save} disabled={!h.name.trim()} />
+        <Spacer h={space.xl} />
+      </Screen>
+    </>
+  );
+}
