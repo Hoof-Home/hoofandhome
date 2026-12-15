@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { DB_VERSION, seed } from './seed';
+import { DB_VERSION, seed, seedLessons } from './seed';
 import type { DB, User } from './types';
+import { today } from './util';
 
 /**
  * Demo data store: the whole yard lives in one object, saved on the device.
@@ -37,6 +38,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const [raw, me] = await Promise.all([AsyncStorage.getItem(DB_KEY), AsyncStorage.getItem(ME_KEY)]);
         if (raw) {
           const parsed = JSON.parse(raw) as DB;
+          // Version 2 had no lessons: keep everything the person changed and add the lesson diary.
+          if (parsed.version === 2) {
+            parsed.lessons = seedLessons(today());
+            parsed.yard = {
+              ...parsed.yard,
+              lessonPrice: 35,
+              instructor: parsed.users.find((u) => u.role === 'yard')?.name ?? '',
+            };
+            parsed.version = DB_VERSION;
+          }
           if (parsed.version === DB_VERSION) setDb(parsed);
         }
         if (me) setMeId(me);

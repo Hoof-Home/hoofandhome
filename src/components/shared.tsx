@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { DB, Horse } from '@/data/types';
 import {
@@ -8,6 +8,7 @@ import {
   addDays,
   formatDate,
   hourLabel,
+  lessonLabel,
   ledger,
   money,
   parseDate,
@@ -107,7 +108,7 @@ export type AgendaItem = {
   icon: IconName;
   title: string;
   subtitle: string;
-  tone: 'moss' | 'saddle' | 'rose' | 'oat';
+  tone: 'moss' | 'saddle' | 'rose' | 'oat' | 'forest';
   onPress?: () => void;
 };
 
@@ -155,13 +156,28 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string 
       onPress: () => router.push({ pathname: '/booking', params: { date: b.date } }),
     });
   }
+  for (const l of db.lessons) {
+    if (!l.booking) continue;
+    if (opts.ownerId && l.booking.ownerId !== opts.ownerId) continue;
+    const who = db.users.find((u) => u.id === l.booking!.ownerId)?.name.split(' ')[0];
+    items.push({
+      id: `l-${l.id}`,
+      date: l.date,
+      sortKey: l.time,
+      icon: 'user-check',
+      title: `Lesson · ${lessonLabel(l.time)}`,
+      subtitle: [opts.ownerId ? db.yard.instructor : who, horseName(l.booking.horseId)].filter(Boolean).join(' · '),
+      tone: 'forest',
+      onPress: () => router.push({ pathname: '/lessons', params: { date: l.date } }),
+    });
+  }
   return items.sort((a, b) => (a.date + a.sortKey < b.date + b.sortKey ? -1 : 1));
 }
 
 export function AgendaList({ items, empty = 'Nothing planned.' }: { items: AgendaItem[]; empty?: string }) {
   if (!items.length) return <Empty icon="sun" text={empty} />;
-  const toneBg = { moss: colors.moss, saddle: colors.saddleSoft, rose: colors.roseSoft, oat: colors.oat };
-  const toneFg = { moss: colors.forest, saddle: colors.saddle, rose: colors.rose, oat: colors.muted };
+  const toneBg = { moss: colors.moss, saddle: colors.saddleSoft, rose: colors.roseSoft, oat: colors.oat, forest: colors.forest };
+  const toneFg = { moss: colors.forest, saddle: colors.saddle, rose: colors.rose, oat: colors.muted, forest: colors.cream };
   return (
     <Card style={{ paddingVertical: 0 }}>
       {items.map((it, i) => (
@@ -312,7 +328,7 @@ export function MonthCalendar({
 }
 
 export function markedDays(items: AgendaItem[]): Record<string, string[]> {
-  const col = { moss: colors.forestSoft, saddle: colors.saddle, rose: colors.rose, oat: colors.faint };
+  const col = { moss: colors.forestSoft, saddle: colors.saddle, rose: colors.rose, oat: colors.faint, forest: colors.forest };
   const out: Record<string, string[]> = {};
   for (const it of items) {
     const arr = (out[it.date] ||= []);
@@ -338,6 +354,7 @@ export function Diary({ items, actions }: { items: AgendaItem[]; actions: React.
         <Legend colour={colors.saddle} label="Yard events" />
         <Legend colour={colors.rose} label="Vet" />
         <Legend colour={colors.forestSoft} label="Farrier, physio & more" />
+        <Legend colour={colors.forest} label="Lessons" />
         <Legend colour={colors.faint} label="Arena" />
       </Row>
     </>
@@ -350,6 +367,59 @@ function Legend({ colour, label }: { colour: string; label: string }) {
       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colour }} />
       <Small>{label}</Small>
     </Row>
+  );
+}
+
+/* ---------- Day strip: the next few weeks, one tap per day ---------- */
+
+export function DayStrip({
+  value,
+  onChange,
+  days = 21,
+  marked = {},
+}: {
+  value: string;
+  onChange: (d: string) => void;
+  days?: number;
+  marked?: Record<string, number>; // date -> count shown as a small figure
+}) {
+  const list = Array.from({ length: days }, (_, i) => addDays(today(), i));
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ gap: space.sm, paddingBottom: space.md }}
+    >
+      {list.map((d) => {
+        const sel = d === value;
+        const n = marked[d] ?? 0;
+        return (
+          <Pressable
+            key={d}
+            onPress={() => onChange(d)}
+            style={{
+              width: 56,
+              paddingVertical: 8,
+              alignItems: 'center',
+              borderRadius: radius.md,
+              backgroundColor: sel ? colors.forest : colors.paper,
+              borderWidth: 0.5,
+              borderColor: sel ? colors.forest : colors.stone,
+            }}
+          >
+            <Text style={{ fontFamily: fonts.sansMedium, fontSize: 11, color: sel ? colors.cream : colors.muted }}>
+              {formatDate(d).split(' ')[0]}
+            </Text>
+            <Text style={{ fontFamily: fonts.serif, fontSize: 20, color: sel ? colors.cream : colors.ink }}>
+              {parseDate(d).getDate()}
+            </Text>
+            <Text style={{ fontFamily: fonts.sansBold, fontSize: 10, color: sel ? colors.cream : colors.saddle, height: 13 }}>
+              {n ? `${n} free` : ''}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 }
 

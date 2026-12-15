@@ -15,6 +15,7 @@ export default function YardSettings() {
   const [prices, setPrices] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(db.yard.liveryPrices).map(([k, v]) => [k, String(v)])),
   );
+  const [lesson, setLesson] = useState({ price: String(db.yard.lessonPrice), instructor: db.yard.instructor });
   const [svc, setSvc] = useState({ name: '', price: '', unit: 'each' });
 
   const saveYard = () =>
@@ -33,6 +34,8 @@ export default function YardSettings() {
           LiveryType,
           number
         >,
+        lessonPrice: Number(lesson.price) || 0,
+        instructor: lesson.instructor.trim() || d.yard.instructor,
       };
     });
 
@@ -79,6 +82,16 @@ export default function YardSettings() {
               onChangeText={(v) => setPrices((p) => ({ ...p, [k]: v.replace(/[^\d.]/g, '') }))}
             />
           ))}
+        </Section>
+
+        <Section title="Lessons">
+          <Field
+            label="Lesson price (£ per 30 min)"
+            keyboardType="decimal-pad"
+            value={lesson.price}
+            onChangeText={(v) => setLesson({ ...lesson, price: v.replace(/[^\d.]/g, '') })}
+          />
+          <Field label="Instructor" value={lesson.instructor} onChangeText={(v) => setLesson({ ...lesson, instructor: v })} />
           <Button label="Save yard details" onPress={saveYard} />
         </Section>
 

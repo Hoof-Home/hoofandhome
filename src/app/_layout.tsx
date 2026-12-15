@@ -52,6 +52,7 @@ const SIGNED_IN_ROUTES = [
   'horse/[id]',
   'horse/edit',
   'horse/record',
+  'lessons',
   'thread/[id]',
   'invoice/[id]',
   'invoice/new',

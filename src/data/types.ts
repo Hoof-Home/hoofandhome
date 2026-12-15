@@ -173,6 +173,22 @@ export type Yard = {
   arenaOpenHour: number;
   arenaCloseHour: number;
   liveryPrices: Record<LiveryType, number>; // monthly
+  lessonPrice: number; // per 30-minute lesson
+  instructor: string;
+};
+
+/** A 30-minute lesson slot the yard has opened, starting on the hour or half past. Booked once a horse owner takes it. */
+export type Lesson = {
+  id: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM, minutes 00 or 30
+  booking?: {
+    ownerId: string;
+    horseId?: string;
+    notes?: string;
+    bookedAt: string; // ISO timestamp
+    invoiced: boolean;
+  };
 };
 
 export type DB = {
@@ -184,6 +200,7 @@ export type DB = {
   paddocks: Paddock[];
   visits: Visit[];
   bookings: Booking[];
+  lessons: Lesson[];
   events: YardEvent[];
   updates: Update[];
   threads: Thread[];

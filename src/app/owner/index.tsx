@@ -21,7 +21,8 @@ export default function OwnerHome() {
       />
 
       <Row style={{ flexWrap: 'wrap', marginBottom: space.xl }}>
-        <Button small icon="clock" label="Book arena" onPress={() => router.push('/booking')} />
+        <Button small icon="user-check" label="Book a lesson" onPress={() => router.push('/lessons')} />
+        <Button small variant="secondary" icon="clock" label="Book arena" onPress={() => router.push('/booking')} />
         <Button
           small
           variant="secondary"

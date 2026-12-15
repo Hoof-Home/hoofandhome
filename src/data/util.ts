@@ -73,6 +73,20 @@ export function hourLabel(h: number): string {
   return `${pad(h)}:00`;
 }
 
+/** "09:30" → "09:30–10:00": every lesson is 30 minutes. */
+export function lessonLabel(time: string): string {
+  const [h, m] = time.split(':').map(Number);
+  const end = h * 60 + m + 30;
+  return `${time}–${pad(Math.floor(end / 60))}:${pad(end % 60)}`;
+}
+
+/** Every half-hour start time between two hours, e.g. 07:00 … 20:30. */
+export function halfHours(fromHour: number, toHour: number): string[] {
+  const out: string[] = [];
+  for (let h = fromHour; h < toHour; h++) out.push(`${pad(h)}:00`, `${pad(h)}:30`);
+  return out;
+}
+
 export function money(n: number): string {
   const sign = n < 0 ? '−' : '';
   return `${sign}£${Math.abs(n).toFixed(2)}`;

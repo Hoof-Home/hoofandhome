@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 import { Body, Button, Card, Chips, DateField, Field, IconButton, Row, Screen, Section, Small, Spacer } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
 import type { InvoiceLine } from '@/data/types';
-import { addDays, formatDate, money, today, uid } from '@/data/util';
+import { addDays, formatDate, lessonLabel, money, today, uid } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
 
 function nextNumber(numbers: string[]): string {
@@ -24,6 +24,7 @@ export default function NewInvoice() {
   const [ownerId, setOwnerId] = useState<string | undefined>(params.ownerId ?? owners[0]?.id);
   const [lines, setLines] = useState<InvoiceLine[]>([]);
   const [pulled, setPulled] = useState<string[]>([]);
+  const [pulledLessons, setPulledLessons] = useState<string[]>([]);
   const [issued, setIssued] = useState(today());
   const [due, setDue] = useState(addDays(today(), 14));
   const [note, setNote] = useState('');
@@ -34,6 +35,9 @@ export default function NewInvoice() {
   const owner = db.users.find((u) => u.id === ownerId);
   const horses = db.horses.filter((h) => h.ownerId === ownerId);
   const pending = db.serviceRequests.filter((r) => r.ownerId === ownerId && !r.invoiced && !pulled.includes(r.id));
+  const unbilledLessons = db.lessons
+    .filter((l) => l.booking && l.booking.ownerId === ownerId && !l.booking.invoiced && !pulledLessons.includes(l.id))
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const total = lines.reduce((s, l) => s + l.qty * l.unitPrice, 0);
   const month = new Date().toLocaleString('en-GB', { month: 'short' });
 
@@ -57,6 +61,7 @@ export default function NewInvoice() {
         note: note.trim() || undefined,
       });
       for (const r of d.serviceRequests) if (pulled.includes(r.id)) r.invoiced = true;
+      for (const l of d.lessons) if (l.booking && pulledLessons.includes(l.id)) l.booking.invoiced = true;
       if (send) {
         const t = d.threads.find((x) => x.ownerId === ownerId);
         const body = `New invoice ${number} for ${money(total)}, due ${formatDate(due)}. You'll find it under Account.`;
@@ -136,6 +141,32 @@ export default function NewInvoice() {
                     onPress={() => {
                       if (s) addLine(`${s.name} — ${h?.name} (${formatDate(r.date, { weekday: false })})`, 1, s.price);
                       setPulled((p) => [...p, r.id]);
+                    }}
+                  />
+                </Row>
+              );
+            })}
+          </Section>
+        )}
+
+        {unbilledLessons.length > 0 && (
+          <Section title="Lessons not yet billed">
+            {unbilledLessons.map((l) => {
+              const h = db.horses.find((x) => x.id === l.booking?.horseId);
+              const label = `Lesson${h ? ` — ${h.name}` : ''} (${formatDate(l.date, { weekday: false })}, ${lessonLabel(l.time)})`;
+              return (
+                <Row key={l.id} style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
+                  <Small style={{ flex: 1 }}>
+                    Lesson{h ? ` · ${h.name}` : ''} · {formatDate(l.date)} · {lessonLabel(l.time)}
+                  </Small>
+                  <Button
+                    small
+                    variant="secondary"
+                    icon="plus"
+                    label={money(db.yard.lessonPrice)}
+                    onPress={() => {
+                      addLine(label, 1, db.yard.lessonPrice);
+                      setPulledLessons((p) => [...p, l.id]);
                     }}
                   />
                 </Row>

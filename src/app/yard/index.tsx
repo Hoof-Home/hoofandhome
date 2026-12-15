@@ -37,6 +37,7 @@ export default function YardToday() {
       <Row style={{ flexWrap: 'wrap', marginBottom: space.xl }}>
         <Button small icon="radio" label="Message all" onPress={() => router.push('/broadcast')} />
         <Button small variant="secondary" icon="clipboard" label="Post update" onPress={() => router.push('/notice')} />
+        <Button small variant="secondary" icon="user-check" label="Lessons" onPress={() => router.push('/lessons')} />
         <Button small variant="secondary" icon="calendar" label="Add event" onPress={() => router.push('/event/edit')} />
         <Button small variant="secondary" icon="file-plus" label="New invoice" onPress={() => router.push('/invoice/new')} />
       </Row>

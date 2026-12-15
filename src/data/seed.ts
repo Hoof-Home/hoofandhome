@@ -1,7 +1,7 @@
-import type { DB, Horse } from './types';
-import { addDays, today } from './util';
+import type { DB, Horse, Lesson } from './types';
+import { addDays, parseDate, today } from './util';
 
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 function horse(h: Partial<Horse> & Pick<Horse, 'id' | 'ownerId' | 'name'>): Horse {
   return {
@@ -21,6 +21,25 @@ function horse(h: Partial<Horse> & Pick<Horse, 'id' | 'ownerId' | 'name'>): Hors
     training: [],
     ...h,
   };
+}
+
+/** Lesson slots for the next three weeks: weekday evenings and Saturday mornings, a few already booked. */
+export function seedLessons(t: string): Lesson[] {
+  const out: Lesson[] = [];
+  for (let i = 0; i < 21; i++) {
+    const date = addDays(t, i);
+    const dow = parseDate(date).getDay();
+    const times =
+      dow === 6 ? ['09:00', '09:30', '10:00', '10:30', '11:00'] : dow === 2 || dow === 4 ? ['17:00', '17:30', '18:00'] : [];
+    for (const time of times) out.push({ id: `ls_${date}_${time.replace(':', '')}`, date, time });
+  }
+  const book = (n: number, ownerId: string, horseId: string, notes?: string) => {
+    const l = out[n];
+    if (l) l.booking = { ownerId, horseId, notes, bookedAt: new Date().toISOString(), invoiced: false };
+  };
+  book(0, 'u_olivia', 'h_bramble', 'Working on canter transitions');
+  book(4, 'u_sophie', 'h_duchess');
+  return out;
 }
 
 /** Sample yard used in demo mode. Dates are relative to today so the demo always looks current. */
@@ -44,6 +63,8 @@ export function seed(): DB {
       arenaOpenHour: 7,
       arenaCloseHour: 20,
       liveryPrices: { Full: 520, Part: 340, DIY: 180, Grass: 120, Retirement: 260 },
+      lessonPrice: 35,
+      instructor: 'Harriet Ashby',
     },
     users: [
       { id: 'u_yard', role: 'yard', name: 'Harriet Ashby', email: 'harriet@willowbrook.example', phone: '07700 900100' },
@@ -358,6 +379,7 @@ export function seed(): DB {
       { id: 'sv5', name: 'Clipping (full)', price: 65, unit: 'each' },
       { id: 'sv6', name: 'Extra hay net', price: 4, unit: 'each' },
     ],
+    lessons: seedLessons(t),
     serviceRequests: [
       {
         id: 'sr1',
