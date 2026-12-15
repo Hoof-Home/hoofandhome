@@ -76,7 +76,9 @@ export default function NotificationsScreen() {
                             ? 'credit-card'
                             : n.kind === 'farrier'
                               ? 'tool'
-                              : 'user-check'
+                              : n.kind === 'join'
+                                ? 'user-plus'
+                                : 'user-check'
                       }
                       size={16}
                       color={n.kind === 'vaccination' ? colors.rose : colors.forest}

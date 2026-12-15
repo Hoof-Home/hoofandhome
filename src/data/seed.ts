@@ -90,6 +90,8 @@ export function seed(): DB {
   return {
     version: DB_VERSION,
     yard: {
+      id: 'y_willowbrook',
+      code: 'WILLOWBROOK',
       name: 'Willowbrook Farm',
       address: 'Long Lane, Little Ashby, Oxfordshire',
       about:

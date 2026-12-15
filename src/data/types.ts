@@ -14,6 +14,9 @@ export type User = {
   layout?: Partial<Record<LayoutScreen, string[]>>;
 };
 
+/** A person's sign-in, which can belong to more than one yard (they have a User record, with a role, in each). */
+export type Account = { id: string; name: string; email: string; phone: string };
+
 export type LayoutScreen = 'horse' | 'home';
 
 export type LiveryType = 'Full' | 'Part' | 'DIY' | 'Grass' | 'Retirement';
@@ -244,6 +247,9 @@ export type YardPayment = {
 };
 
 export type Yard = {
+  id: string;
+  /** The code horse owners type in to join this yard. The yard owner can change it; it's unique across all yards. */
+  code: string;
   name: string;
   address: string;
   about: string;
@@ -264,7 +270,7 @@ export type Yard = {
 export type AppNotification = {
   id: string;
   userId: string;
-  kind: 'lessons' | 'vaccination' | 'request' | 'payment' | 'farrier';
+  kind: 'lessons' | 'vaccination' | 'request' | 'payment' | 'farrier' | 'join';
   key: string; // stops the same reminder being sent twice
   title: string;
   body: string;

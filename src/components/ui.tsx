@@ -276,6 +276,7 @@ export function Field({ label, hint, multiline, style, ...props }: TextInputProp
         placeholderTextColor={colors.faint}
         multiline={multiline}
         style={[styles.input, multiline && { minHeight: 88, textAlignVertical: 'top' }, style]}
+        accessibilityLabel={label}
         {...props}
       />
       {!!hint && <Small style={{ marginTop: 4 }}>{hint}</Small>}

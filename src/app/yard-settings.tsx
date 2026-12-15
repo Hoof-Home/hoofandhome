@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, Text, View } from 'react-native';
 
 import { only } from '@/components/guards';
 import { LessonPrice, LiveryPrices, ServicePrices } from '@/components/PriceList';
@@ -23,6 +23,7 @@ import {
 } from '@/components/ui';
 import { on } from '@/data/features';
 import { useMe, useStore } from '@/data/store';
+import { makeCode } from '@/data/yards';
 import { barnsOf, horseBarn, setStableCount, uid } from '@/data/util';
 import { colors, fonts, radius, space } from '@/theme';
 
@@ -260,6 +261,99 @@ const ACCESS = {
 } as const;
 
 /** Everyone at the yard: change a person's access level, add people and remove them. */
+/** The code horse owners type in to join this yard: shown big, shareable, and changeable by the yard owner. */
+function JoiningCode() {
+  const { db, yards, accounts, setYardCode } = useStore();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(db.yard.code);
+  const [problem, setProblem] = useState('');
+  const [saved, setSaved] = useState(false);
+  const message = `Join ${db.yard.name} on Hoof & Home: download the app, create an account and enter the yard code ${db.yard.code}`;
+
+  const save = (code: string) => {
+    const p = setYardCode(code);
+    setProblem(p ?? '');
+    if (!p) {
+      setEditing(false);
+      setSaved(true);
+    }
+  };
+
+  return (
+    <Card style={{ marginBottom: space.lg }}>
+      <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>Yard code</Text>
+      <Small style={{ marginTop: 4 }}>
+        Share this with horse owners. They enter it when they sign up to join {db.yard.name}, and only ever see this yard and
+        their own horses.
+      </Small>
+      <Spacer h={space.md} />
+      {editing ? (
+        <>
+          <Field
+            label="New yard code"
+            hint="4 to 16 letters, numbers or hyphens. Not case sensitive."
+            autoCapitalize="characters"
+            autoCorrect={false}
+            value={draft}
+            onChangeText={(v) => {
+              setDraft(v);
+              setProblem('');
+            }}
+          />
+          {!!problem && <Small style={{ color: colors.rose, marginBottom: space.md }}>{problem}</Small>}
+          <Row style={{ gap: space.sm, flexWrap: 'wrap' }}>
+            <Button small label="Save code" onPress={() => save(draft)} />
+            <Button
+              small
+              variant="secondary"
+              label="Make one up"
+              onPress={() => setDraft(makeCode({ yards, accounts }, db.yard.name, db.yard.id))}
+            />
+            <Button
+              small
+              variant="ghost"
+              label="Cancel"
+              onPress={() => {
+                setEditing(false);
+                setDraft(db.yard.code);
+                setProblem('');
+              }}
+            />
+          </Row>
+          <Spacer h={space.sm} />
+          <Small>People already in the yard stay in it. The old code just stops working for new sign-ups.</Small>
+        </>
+      ) : (
+        <>
+          <Text
+            selectable
+            accessibilityLabel={`Yard code ${db.yard.code}`}
+            style={{ fontFamily: fonts.sansBold, fontSize: 26, letterSpacing: 3, color: colors.forest, textAlign: 'center' }}
+          >
+            {db.yard.code}
+          </Text>
+          {saved && <Small style={{ textAlign: 'center', marginTop: 4 }}>Code changed. Share the new one with new owners.</Small>}
+          <Spacer h={space.md} />
+          <Row style={{ gap: space.sm, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Button small icon="share" label="Share code" onPress={() => Share.share({ message }).catch(() => {})} />
+            <Button
+              small
+              variant="secondary"
+              icon="edit-2"
+              label="Change code"
+              onPress={() => {
+                setDraft(db.yard.code);
+                setSaved(false);
+                setEditing(true);
+              }}
+            />
+          </Row>
+        </>
+      )}
+    </Card>
+  );
+}
+
 function Users() {
   const { db, mutate } = useStore();
   const me = useMe();
@@ -290,6 +384,7 @@ function Users() {
 
   return (
     <>
+      <JoiningCode />
       <Small style={{ marginBottom: space.md }}>
         Choose each person's access level. Only you, the yard owner, can change these.
       </Small>

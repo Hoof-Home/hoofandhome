@@ -150,7 +150,9 @@ export function NotificationHost() {
                 ? 'credit-card'
                 : banner.kind === 'farrier'
                   ? 'tool'
-                  : 'user-check'
+                  : banner.kind === 'join'
+                    ? 'user-plus'
+                    : 'user-check'
           }
           color={colors.cream}
           size={20}

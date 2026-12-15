@@ -1,13 +1,14 @@
 import { Stack, router } from 'expo-router';
 import React, { useState } from 'react';
 
-import { Button, Field, Screen, Section, Small, Spacer, confirm } from '@/components/ui';
+import { Button, Card, Field, ListItem, Pill, Screen, Section, Small, Spacer, confirm } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
+import { homeFor } from '@/data/util';
 import { space } from '@/theme';
 
 export default function Profile() {
-  const { mutate, signOut, resetDemo } = useStore();
+  const { db, mutate, signOut, resetDemo, myYards, switchYard } = useStore();
   const me = useMe();
   const [form, setForm] = useState({
     name: me.name,
@@ -94,6 +95,28 @@ export default function Profile() {
             <Spacer h={space.md} />
           </>
         )}
+        <Section title="Your yards">
+          <Card style={{ paddingVertical: 0, marginBottom: space.md }}>
+            {myYards.map((y, i) => (
+              <ListItem
+                key={y.id}
+                last={i === myYards.length - 1}
+                title={y.name}
+                subtitle={y.role === 'yard' ? 'Yard owner' : y.role === 'staff' ? 'Staff' : 'Horse owner'}
+                right={y.id === db.yard.id ? <Pill tone="moss" label="Signed in" /> : undefined}
+                onPress={
+                  y.id === db.yard.id
+                    ? undefined
+                    : () => {
+                        switchYard(y.id);
+                        router.replace(homeFor(y.role));
+                      }
+                }
+              />
+            ))}
+          </Card>
+          <Button variant="secondary" icon="plus" label="Join another yard" onPress={() => router.push('/join')} />
+        </Section>
         <Button
           variant="secondary"
           icon="log-out"

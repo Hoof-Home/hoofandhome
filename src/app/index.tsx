@@ -1,24 +1,25 @@
 import { Redirect, router } from 'expo-router';
-import { Image, ImageBackground, Text } from 'react-native';
+import { Image, ImageBackground, Text, View } from 'react-native';
 
-import { Body, Card, Eyebrow, Heading, ListItem, PersonAvatar, Screen, Small, Spacer } from '@/components/ui';
+import { Body, Button, Card, Eyebrow, Heading, ListItem, PersonAvatar, Screen, Small, Spacer } from '@/components/ui';
 import { useStore } from '@/data/store';
-import type { Role } from '@/data/types';
+import type { DB, Role } from '@/data/types';
 import { homeFor } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
 
+const ROLE_ORDER: Record<Role, number> = { yard: 0, staff: 1, owner: 2 };
+
 export default function Welcome() {
-  const { db, me, signIn } = useStore();
+  const { yards, accounts, me, account, signIn } = useStore();
   if (me) return <Redirect href={homeFor(me.role)} />;
+  if (account) return <Redirect href="/join" />;
 
-  const yardUser = db.users.find((u) => u.role === 'yard');
-  const owners = db.users.filter((u) => u.role === 'owner');
-  const staff = db.users.filter((u) => u.role === 'staff');
-
-  const go = (id: string, role: Role) => {
-    signIn(id);
-    router.replace(homeFor(role));
+  const go = (id: string, yard: DB | undefined, role?: Role) => {
+    signIn(id, yard?.yard.id);
+    router.replace(role ? homeFor(role) : '/join');
   };
+  const sample = yards[0];
+  const noYard = accounts.filter((a) => !yards.some((y) => y.users.some((u) => u.id === a.id)));
 
   return (
     <Screen edges={['top']}>
@@ -52,65 +53,66 @@ export default function Welcome() {
         <Eyebrow>Demo</Eyebrow>
         <Spacer h={6} />
         <Body>
-          Try the app as the yard owner, a member of staff, or one of the liveries at {db.yard.name}. Changes are saved on this
-          device.
+          Try the app as anyone below, or create your own account. Horse owners join their yard with the code their yard owner
+          gives them{sample ? ` (try ${sample.yard.code} for ${sample.yard.name})` : ''}. Changes are saved on this device.
         </Body>
       </Card>
-      <Spacer h={space.xl} />
+      <Spacer h={space.lg} />
+      <Button icon="user-plus" label="Create an account" onPress={() => router.push('/signup')} />
 
-      <Heading>Yard owner</Heading>
-      <Spacer h={space.sm} />
-      {yardUser && (
-        <Card style={{ paddingVertical: 0 }}>
-          <ListItem
-            last
-            title={yardUser.name}
-            subtitle={`Yard owner · ${db.yard.name}`}
-            left={<PersonAvatar name={yardUser.name} />}
-            onPress={() => go(yardUser.id, 'yard')}
-          />
-        </Card>
-      )}
-      {staff.length > 0 && (
+      {yards.map((y) => {
+        const people = [...y.users].sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
+        return (
+          <View key={y.yard.id}>
+            <Spacer h={space.xl} />
+            <Heading>{y.yard.name}</Heading>
+            <Spacer h={space.sm} />
+            <Card style={{ paddingVertical: 0 }}>
+              {people.map((u, i) => {
+                const horses = y.horses.filter((h) => h.ownerId === u.id).map((h) => h.name);
+                return (
+                  <ListItem
+                    key={u.id}
+                    last={i === people.length - 1}
+                    title={u.name}
+                    subtitle={
+                      u.role === 'yard'
+                        ? `Yard owner · ${y.yard.name}`
+                        : u.role === 'staff'
+                          ? 'Yard staff · horse care, no passports, vaccinations or billing'
+                          : `Horse owner · ${horses.join(' & ') || 'no horses yet'}`
+                    }
+                    left={<PersonAvatar name={u.name} />}
+                    onPress={() => go(u.id, y, u.role)}
+                  />
+                );
+              })}
+            </Card>
+          </View>
+        );
+      })}
+
+      {noYard.length > 0 && (
         <>
           <Spacer h={space.xl} />
-          <Heading>Staff</Heading>
+          <Heading>Not in a yard yet</Heading>
           <Spacer h={space.sm} />
           <Card style={{ paddingVertical: 0 }}>
-            {staff.map((s, i) => (
+            {noYard.map((a, i) => (
               <ListItem
-                key={s.id}
-                last={i === staff.length - 1}
-                title={s.name}
-                subtitle="Yard staff · horse care, no passports, vaccinations or billing"
-                left={<PersonAvatar name={s.name} />}
-                onPress={() => go(s.id, 'staff')}
+                key={a.id}
+                last={i === noYard.length - 1}
+                title={a.name}
+                subtitle="Needs a yard code"
+                left={<PersonAvatar name={a.name} />}
+                onPress={() => go(a.id, undefined)}
               />
             ))}
           </Card>
         </>
       )}
-      <Spacer h={space.xl} />
-
-      <Heading>Horse owner</Heading>
-      <Spacer h={space.sm} />
-      <Card style={{ paddingVertical: 0 }}>
-        {owners.map((o, i) => {
-          const horses = db.horses.filter((h) => h.ownerId === o.id).map((h) => h.name);
-          return (
-            <ListItem
-              key={o.id}
-              last={i === owners.length - 1}
-              title={o.name}
-              subtitle={horses.join(' & ') || 'No horses yet'}
-              left={<PersonAvatar name={o.name} />}
-              onPress={() => go(o.id, 'owner')}
-            />
-          );
-        })}
-      </Card>
       <Spacer h={space.lg} />
-      <Small style={{ textAlign: 'center' }}>Real sign-in arrives when the app is connected to a server.</Small>
+      <Small style={{ textAlign: 'center' }}>Real sign-in with a password arrives when the app is connected to a server.</Small>
     </Screen>
   );
 }

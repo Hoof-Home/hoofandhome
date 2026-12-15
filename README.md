@@ -12,6 +12,13 @@ Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the 
 
 ## What it does
 
+**Many yards, one app**
+- Each yard has its own horses, stables, diary, invoices and people. Nobody sees another yard's data.
+- Each yard has a yard code (e.g. `WILLOWBROOK`). Horse owners create an account and enter the code to join. The yard owner shares the code from *Settings → Users*, and can change it or have one made up at any time. People already in the yard stay; the old code stops working for new sign-ups. Codes are unique and not case sensitive.
+- The yard owner gets a notification when someone joins.
+- Anyone can set up a new yard when they sign up. It starts with one barn of ten stables, the usual price list and its own code.
+- One person can be in more than one yard (say, a horse at two yards). They switch between them under *My profile → Your yards*, or add another with *Join another yard*.
+
 **Horse owners**
 - Look after more than one horse. Each horse has a profile: name, passport name, breed, sex, colour, markings, age, height, microchip and passport number, plus a photo.
 - Keep care details for each horse: feeding (AM/PM, hay, supplements), tack and rugs, and quirks and needs.
@@ -78,7 +85,7 @@ npm run web        # opens in your browser
 npm start          # then scan the QR code with the Expo Go app on your phone
 ```
 
-The app runs in **demo mode** with a sample yard, Willowbrook Farm. On the first screen, choose whether to try it as the yard owner or as one of the horse owners. Your changes are saved on that device. To start over, use *Settings → Reset demo data*.
+The app runs in **demo mode** with two sample yards: Willowbrook Farm (code `WILLOWBROOK`, full of sample data) and Oakfield Livery (code `OAKFIELD`, a new yard). On the first screen, pick anyone to try the app as them, or create an account and join a yard with its code. Your changes are saved on that device. To start over, use *Settings → Reset demo data*.
 
 ## How it's built
 
@@ -86,6 +93,7 @@ The app runs in **demo mode** with a sample yard, Willowbrook Farm. On the first
 src/
   app/                  screens (Expo Router: each file is a screen)
     index.tsx           welcome / choose an account
+    signup.tsx join.tsx create an account; join a yard by code or set one up
     owner/              horse owner tabs: Home, My horses, Diary, Messages, Account
     yard/               yard owner tabs: Today, Yard, Diary, Messages, Billing
     horse/              horse profile, edit, and add-a-record (visit, vaccination, training, document)
@@ -95,7 +103,8 @@ src/
   data/
     types.ts            the data model
     seed.ts             the sample yard
-    store.tsx           where data lives (on the device for now)
+    yards.ts            many yards: codes, joining, new yards
+    store.tsx           where data lives (on the device for now, one saved entry per yard)
     util.ts             dates, money, running-balance calculations
   theme.ts              brand colours and fonts
 assets/                 logo, app icon, splash, arch pattern
@@ -107,8 +116,8 @@ Checks: `npm run typecheck`.
 
 ## Next steps
 
-1. **Real accounts and shared data.** Right now each device keeps its own copy of the data. Connect a backend such as [Supabase](https://supabase.com), which provides sign-in, a database and file storage for passport photos and has a free tier. That way the yard and its owners see the same information. All data access goes through `src/data/store.tsx`, so that file is where the backend gets connected.
-2. **Inviting liveries.** Yard owners send an invite link, and horse owners sign up and join that yard.
+1. **Real accounts and shared data.** Right now each device keeps its own copy of the data, so yard codes only work on one device. Connect a backend such as [Supabase](https://supabase.com), which provides sign-in with passwords, a database and file storage for passport photos and has a free tier. Each yard becomes its own set of records, guarded so people only reach the yards they belong to, and joining by code becomes a server call. All data access goes through `src/data/store.tsx` (with the yard rules in `src/data/yards.ts`), so that's where the backend gets connected.
+2. **Invite links.** A link that fills in the yard code for the horse owner.
 3. **Push from a server.** Notifications are already worked out in `src/data/notify.ts` and shown on the device signed in. With the backend, the same rules run on the server and send through [Expo push notifications](https://docs.expo.dev/push-notifications/overview/), so the yard opening lessons reaches every owner's phone. Messages and invoices can be added to the same system.
 4. **Online payments.** For example Stripe or GoCardless, so invoices can be paid in the app.
 5. **App stores.** Build and submit with [EAS](https://docs.expo.dev/eas/) (`npx eas-cli build`). This needs an Apple Developer account (£79/year) and a Google Play account ($25, paid once).
