@@ -58,7 +58,7 @@ export default function Welcome() {
       </Card>
       <Spacer h={space.xl} />
 
-      <Heading>I run the yard</Heading>
+      <Heading>Yard owner</Heading>
       <Spacer h={space.sm} />
       {yardUser && (
         <Card style={{ paddingVertical: 0 }}>
@@ -74,7 +74,7 @@ export default function Welcome() {
       {staff.length > 0 && (
         <>
           <Spacer h={space.xl} />
-          <Heading>I work at the yard</Heading>
+          <Heading>Staff</Heading>
           <Spacer h={space.sm} />
           <Card style={{ paddingVertical: 0 }}>
             {staff.map((s, i) => (
@@ -92,7 +92,7 @@ export default function Welcome() {
       )}
       <Spacer h={space.xl} />
 
-      <Heading>I keep a horse here</Heading>
+      <Heading>Horse owner</Heading>
       <Spacer h={space.sm} />
       <Card style={{ paddingVertical: 0 }}>
         {owners.map((o, i) => {

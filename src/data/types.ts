@@ -53,6 +53,9 @@ export type Visit = {
   done: boolean;
 };
 
+export type Contact = { name: string; phone: string; practice?: string };
+export type ContactKind = 'vet' | 'farrier' | 'physio';
+
 export type Horse = {
   id: string;
   ownerId: string;
@@ -77,6 +80,7 @@ export type Horse = {
   feeding: { am: string; pm: string; forage?: 'Hay' | 'Haylage'; hay: string; supplements: string; notes: string };
   tack: { saddle: string; bridle: string; bit: string; rugs: string; boots: string; notes: string };
   quirks: string;
+  contacts?: Partial<Record<ContactKind, Contact>>; // the horse's own vet, farrier and physio
   documents: HorseDoc[];
   vaccinations: Vaccination[];
   training: TrainingEntry[];

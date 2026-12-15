@@ -71,6 +71,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           if (parsed.version === DB_VERSION) {
             // Barns came after version 5: older saves get one barn per existing stable block.
             if (!parsed.yard.barns) parsed.yard.barns = [...new Set(parsed.stables.map((s) => s.block))];
+            // Contacts came later too: sample horses pick up their sample vet, farrier and physio.
+            if (parsed.horses.some((h) => !h.contacts)) {
+              const sample = seed().horses;
+              for (const h of parsed.horses) h.contacts ??= sample.find((x) => x.id === h.id)?.contacts ?? {};
+            }
             setDb(parsed);
           }
         }

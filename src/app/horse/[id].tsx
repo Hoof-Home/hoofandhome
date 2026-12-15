@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Image, Modal, Pressable, Text, View } from 'react-native';
+import { Image, Linking, Modal, Platform, Pressable, Text, View } from 'react-native';
 
 import {
   Body,
@@ -24,11 +24,17 @@ import {
 import { pickImage } from '@/data/images';
 import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
-import type { DocKind } from '@/data/types';
+import type { ContactKind, DocKind } from '@/data/types';
 import { addDays, ageFrom, formatDate, horseBarn, relativeDay, today } from '@/data/util';
 import { colors, fonts, radius, space } from '@/theme';
 import { on } from '@/data/features';
 import { MoveHorse } from '@/components/MoveHorse';
+
+export const CONTACT_KINDS: { key: ContactKind; label: string; icon: 'plus-circle' | 'tool' | 'activity' }[] = [
+  { key: 'vet', label: 'Vet', icon: 'plus-circle' },
+  { key: 'farrier', label: 'Farrier', icon: 'tool' },
+  { key: 'physio', label: 'Physio', icon: 'activity' },
+];
 
 const DOC_LABEL: Record<DocKind, string> = {
   passport: 'Passport',
@@ -220,6 +226,43 @@ export default function HorseProfile() {
             <KeyValue label="Boots" value={horse.tack.boots} />
             <KeyValue label="Notes" value={horse.tack.notes} last />
           </Card>
+        </Section>
+
+        <Section
+          title="Contacts"
+          action={canEdit ? { label: 'Edit', onPress: () => router.push(`/horse/edit?id=${horse.id}&contacts=1`) } : undefined}
+        >
+          <Card style={{ paddingVertical: 0 }}>
+            {CONTACT_KINDS.map(({ key, label, icon }, i) => {
+              const c = horse.contacts?.[key];
+              const call = c?.phone ? () => Linking.openURL(`tel:${c.phone.replace(/[^\d+]/g, '')}`) : undefined;
+              return (
+                <ListItem
+                  key={key}
+                  last={i === CONTACT_KINDS.length - 1}
+                  title={c?.name ? `${label} · ${c.name}` : label}
+                  subtitle={c?.name ? [c.practice, c.phone].filter(Boolean).join(' · ') || 'No number yet' : 'Not added yet'}
+                  left={
+                    <View
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 18,
+                        backgroundColor: colors.oat,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Icon name={icon} size={17} color={colors.forest} />
+                    </View>
+                  }
+                  onPress={call}
+                  right={call ? <Icon name="phone" size={18} color={colors.saddle} /> : undefined}
+                />
+              );
+            })}
+          </Card>
+          {Platform.OS === 'web' && <Small style={{ marginTop: 6 }}>Tap a number to call it on your phone.</Small>}
         </Section>
 
         <Section

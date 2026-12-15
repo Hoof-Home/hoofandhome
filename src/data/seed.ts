@@ -157,6 +157,11 @@ export function seed(): DB {
           supplements: 'Joint supplement AM',
           notes: 'Feed AM first — she bangs the door.',
         },
+        contacts: {
+          vet: { name: 'Ashby Equine Vets', phone: '01530 412 800', practice: 'Dr Clare Holt' },
+          farrier: { name: 'Will Barker', phone: '07700 900 214' },
+          physio: { name: 'Jess Morgan', phone: '07700 900 388' },
+        },
         tack: {
           saddle: 'Brown Albion GP, 17.5"',
           bridle: 'Brown cavesson, full',
@@ -199,6 +204,10 @@ export function seed(): DB {
           supplements: 'Balancer PM',
           notes: '',
         },
+        contacts: {
+          vet: { name: 'Ashby Equine Vets', phone: '01530 412 800' },
+          farrier: { name: 'Will Barker', phone: '07700 900 214' },
+        },
         tack: {
           saddle: 'Black Thorowgood 16.5"',
           bridle: 'Black, pony size',
@@ -234,6 +243,11 @@ export function seed(): DB {
           hay: '1 net morning, 1 net night',
           supplements: 'Hoof supplement',
           notes: 'Reduce hard feed while on box rest.',
+        },
+        contacts: {
+          vet: { name: 'Rossdales Equine', phone: '01638 577 754', practice: 'Mr Patel' },
+          farrier: { name: 'Sam Cole', phone: '07700 900 561' },
+          physio: { name: 'Jess Morgan', phone: '07700 900 388' },
         },
         tack: {
           saddle: 'Black Bates 17"',

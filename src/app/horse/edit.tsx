@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Button, Chips, Field, Screen, Section, Select, Spacer, Toggle } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
-import type { Horse, LiveryType } from '@/data/types';
+import type { Contact, ContactKind, Horse, LiveryType } from '@/data/types';
 import { barnsOf, horseBarn, uid } from '@/data/util';
 import { space } from '@/theme';
 import { only } from '@/components/guards';
@@ -37,7 +37,7 @@ function blankHorse(ownerId: string): Horse {
 
 /** Add a new horse, or edit every detail of an existing one. */
 function EditHorse() {
-  const { id, vet } = useLocalSearchParams<{ id?: string; vet?: string }>();
+  const { id, vet, contacts } = useLocalSearchParams<{ id?: string; vet?: string; contacts?: string }>();
   const { db, mutate } = useStore();
   const me = useMe();
   const existing = db.horses.find((h) => h.id === id);
@@ -52,12 +52,28 @@ function EditHorse() {
   const setFeed = (k: keyof Horse['feeding'], v: string) => setH((p) => ({ ...p, feeding: { ...p.feeding, [k]: v } }));
   const setTack = (k: keyof Horse['tack'], v: string) => setH((p) => ({ ...p, tack: { ...p.tack, [k]: v } }));
 
+  const setContact = (k: ContactKind, f: keyof Contact, v: string) =>
+    setH((p) => ({
+      ...p,
+      contacts: { ...p.contacts, [k]: { name: '', phone: '', ...p.contacts?.[k], [f]: v } },
+    }));
+
   const save = () => {
     if (!h.name.trim()) return;
+    // Tidy contacts: trim them, and drop any left blank.
+    const tidy: Horse['contacts'] = {};
+    for (const [k, c] of Object.entries(h.contacts ?? {}) as [ContactKind, Contact][]) {
+      const name = c.name.trim();
+      const phone = c.phone.trim();
+      const practice = c.practice?.trim() || undefined;
+      if (name || phone)
+        tidy[k] = { name: name || (k === 'vet' ? 'Vet' : k === 'farrier' ? 'Farrier' : 'Physio'), phone, practice };
+    }
+    const next = { ...h, contacts: tidy };
     mutate((d) => {
-      const i = d.horses.findIndex((x) => x.id === h.id);
-      if (i >= 0) d.horses[i] = h;
-      else d.horses.push(h);
+      const i = d.horses.findIndex((x) => x.id === next.id);
+      if (i >= 0) d.horses[i] = next;
+      else d.horses.push(next);
     });
     if (existing) goBack();
     else router.replace(`/horse/${h.id}`);
@@ -68,10 +84,47 @@ function EditHorse() {
   // Free stables, only from the chosen barn once one is picked.
   const freeStables = db.stables.filter((s) => (!taken.has(s.id) || s.id === h.stableId) && (!barn || s.block === barn));
 
+  const contactsSection = (
+    <Section title="Contacts">
+      {(
+        [
+          ['vet', 'Vet', 'Practice or vet', 'e.g. Ashby Equine Vets'],
+          ['farrier', 'Farrier', 'Farrier', 'e.g. Will Barker'],
+          ['physio', 'Physio', 'Physio', 'e.g. Jess Morgan'],
+        ] as const
+      ).map(([k, label, nameLabel, eg]) => (
+        <React.Fragment key={k}>
+          <Field
+            label={nameLabel}
+            value={h.contacts?.[k]?.name ?? ''}
+            onChangeText={(v) => setContact(k, 'name', v)}
+            placeholder={eg}
+          />
+          {k === 'vet' && (
+            <Field
+              label="Usual vet at the practice"
+              value={h.contacts?.vet?.practice ?? ''}
+              onChangeText={(v) => setContact('vet', 'practice', v)}
+              placeholder="Optional"
+            />
+          )}
+          <Field
+            label={`${label} phone`}
+            keyboardType="phone-pad"
+            value={h.contacts?.[k]?.phone ?? ''}
+            onChangeText={(v) => setContact(k, 'phone', v)}
+            placeholder="e.g. 07700 900 123"
+          />
+        </React.Fragment>
+      ))}
+    </Section>
+  );
+
   return (
     <>
       <Stack.Screen options={{ title: existing ? `Edit ${existing.name}` : 'Add a horse' }} />
       <Screen>
+        {contacts ? contactsSection : null}
         {vet ? (
           <Section title="Vet care">
             <Toggle
@@ -202,6 +255,8 @@ function EditHorse() {
             placeholder="Habits, handling tips, allergies, who they can't go out with…"
           />
         </Section>
+
+        {!contacts && contactsSection}
 
         {!vet && (
           <Section title="Vet care">
