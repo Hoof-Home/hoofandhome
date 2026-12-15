@@ -6,7 +6,7 @@ import { Button, Card, Empty, KeyValue, Pill, Row, Screen, Small, Spacer, confir
 import { notifyRequestOutcome } from '@/data/notify';
 import { setYardNote } from '@/data/requests';
 import { useMe, useStore } from '@/data/store';
-import { careLabel, formatDate, isYardSide, relativeDay } from '@/data/util';
+import { careLabel, formatDate, horseWhere, isYardSide, relativeDay } from '@/data/util';
 import { colors, fonts, radius, space } from '@/theme';
 
 const when = (iso?: string) => (iso ? `${formatDate(iso.slice(0, 10))}, ${new Date(iso).toTimeString().slice(0, 5)}` : undefined);
@@ -69,6 +69,7 @@ export default function RequestScreen() {
         </Row>
         <Spacer h={space.md} />
         <KeyValue label="For" value={formatDate(r.date)} />
+        {yardSide && !!horseWhere(db, r.horseId) && <KeyValue label="Stable" value={horseWhere(db, r.horseId)} />}
         {yardSide && <KeyValue label="From" value={owner?.name} />}
         {care && <KeyValue label="Sent" value={when(care.at)} />}
         {service?.notes && <KeyValue label="Notes" value={service.notes} />}

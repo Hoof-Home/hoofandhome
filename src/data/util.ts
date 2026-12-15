@@ -170,6 +170,13 @@ export function horseBarn(db: DB, h: Horse): string | undefined {
   return h.barn ?? db.stables.find((s) => s.id === h.stableId)?.block;
 }
 
+/** Where a horse lives, e.g. "Top Barn · Top 1", for the yard and staff. */
+export function horseWhere(db: DB, horseId: string): string | undefined {
+  const h = db.horses.find((x) => x.id === horseId);
+  if (!h) return undefined;
+  return [horseBarn(db, h), db.stables.find((s) => s.id === h.stableId)?.name].filter(Boolean).join(' · ') || undefined;
+}
+
 /** Price list items grouped by category, in a steady order. */
 export function priceGroups(items: Service[]): [string, Service[]][] {
   const groups = new Map<string, Service[]>();

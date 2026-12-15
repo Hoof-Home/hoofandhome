@@ -8,6 +8,7 @@ import {
   careLabel,
   formatDate,
   horseBarn,
+  horseWhere,
   hourLabel,
   ledger,
   lessonLabel,
@@ -246,6 +247,7 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string;
       icon: r.status === 'Done' ? 'check-circle' : r.status === 'Not done' ? 'x-circle' : 'message-square',
       title: `${horseName(r.horseId) ?? 'Horse'} · ${careLabel(r)}`,
       subtitle: [
+        opts.ownerId ? undefined : horseWhere(db, r.horseId),
         opts.ownerId ? undefined : `From ${ownerName(r.ownerId) ?? 'owner'}`,
         r.status === 'Sent' ? 'Waiting' : r.status,
         opts.ownerId ? undefined : r.yardNote && `Note: ${r.yardNote}`,
@@ -268,6 +270,7 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string;
       icon: r.status === 'Done' ? 'check-circle' : 'shopping-bag',
       title: `${horseName(r.horseId) ?? 'Horse'} · ${service?.name ?? 'Extra service'}`,
       subtitle: [
+        opts.ownerId ? undefined : horseWhere(db, r.horseId),
         opts.ownerId ? undefined : `From ${ownerName(r.ownerId) ?? 'owner'}`,
         r.status,
         r.notes,

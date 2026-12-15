@@ -33,6 +33,7 @@ function RequestRow({ item }: { item: Item }) {
           </Text>
           <Text style={{ fontFamily: fonts.sans, fontSize: 14, color: colors.ink, marginTop: 2 }}>{item.what}</Text>
           {!!item.ownerNotes && <Small>“{item.ownerNotes}”</Small>}
+          {!!item.where && <Small>{item.where}</Small>}
           <Small>From {item.owner}</Small>
         </View>
         <Pressable

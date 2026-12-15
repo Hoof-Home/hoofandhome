@@ -7,7 +7,7 @@ import { on } from '@/data/features';
 import { notifyRequestOutcome, overdueVaccinations } from '@/data/notify';
 import { useMe, useStore } from '@/data/store';
 import type { CareRequest, DB, Role } from '@/data/types';
-import { addDays, careLabel, formatDate, invoiceOutstanding, money, relativeDay, today } from '@/data/util';
+import { addDays, careLabel, formatDate, horseWhere, invoiceOutstanding, money, relativeDay, today } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
 
 /** Everything waiting on the yard: owner requests, overdue vaccinations, service requests and payments to confirm. */
@@ -56,6 +56,7 @@ export function AttentionList() {
                   {h?.name} · {relativeDay(r.date)}
                 </Text>
                 <Text style={{ fontFamily: fonts.sans, fontSize: 14, color: colors.ink, marginTop: 2 }}>{careLabel(r)}</Text>
+                {!!horseWhere(db, r.horseId) && <Small>{horseWhere(db, r.horseId)}</Small>}
                 <Small>From {o?.name ?? 'owner'}</Small>
               </View>
               <Pill tone="saddle" label="Owner request" />
@@ -112,7 +113,9 @@ export function AttentionList() {
                 key={r.id}
                 last={i === services.length - 1}
                 title={`${s?.name} · ${h?.name}`}
-                subtitle={`Requested for ${formatDate(r.date)}${r.notes ? ` — ${r.notes}` : ''}`}
+                subtitle={[horseWhere(db, r.horseId), `Requested for ${formatDate(r.date)}${r.notes ? ` — ${r.notes}` : ''}`]
+                  .filter(Boolean)
+                  .join(' · ')}
                 right={<Pill tone="saddle" label="Service" />}
                 onPress={() => router.push(staff || !on(db, 'billing') ? `/horse/${r.horseId}` : '/yard/billing')}
               />

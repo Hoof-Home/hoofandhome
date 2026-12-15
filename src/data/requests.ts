@@ -1,7 +1,7 @@
 import { on } from './features';
 import { notifyRequestOutcome } from './notify';
 import type { DB } from './types';
-import { careLabel } from './util';
+import { careLabel, horseWhere } from './util';
 
 /** Tick or untick an owner request (care or extra service). Ticking a care request tells the owner it's done. */
 export function setRequestDone(d: DB, id: string, done: boolean, by: string) {
@@ -30,6 +30,7 @@ export function setYardNote(d: DB, id: string, note: string) {
 }
 
 export type RequestItem = {
+  where?: string;
   id: string;
   horse: string;
   owner: string;
@@ -50,6 +51,7 @@ export function requestsOn(db: DB, date: string): RequestItem[] {
     .map((r) => ({
       id: r.id,
       horse: horse(r.horseId),
+      where: horseWhere(db, r.horseId),
       owner: owner(r.ownerId),
       what: careLabel(r),
       done: r.status === 'Done',
@@ -62,6 +64,7 @@ export function requestsOn(db: DB, date: string): RequestItem[] {
     .map((r) => ({
       id: r.id,
       horse: horse(r.horseId),
+      where: horseWhere(db, r.horseId),
       owner: owner(r.ownerId),
       what: db.services.find((s) => s.id === r.serviceId)?.name ?? 'Extra service',
       done: r.status === 'Done',
