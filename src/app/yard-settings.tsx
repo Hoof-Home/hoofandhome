@@ -11,6 +11,7 @@ import {
   Field,
   IconButton,
   ListItem,
+  PersonAvatar,
   Pill,
   Row,
   Screen,
@@ -21,11 +22,11 @@ import {
   confirm,
 } from '@/components/ui';
 import { on } from '@/data/features';
-import { useStore } from '@/data/store';
-import { barnsOf, horseBarn, uid } from '@/data/util';
+import { useMe, useStore } from '@/data/store';
+import { barnsOf, horseBarn, setStableCount, uid } from '@/data/util';
 import { colors, fonts, radius, space } from '@/theme';
 
-export const SETTINGS_TABS = ['About', 'Livery Types', 'Barns', 'Turnout', 'Lessons', 'Services'] as const;
+export const SETTINGS_TABS = ['About', 'Users', 'Livery Types', 'Barns', 'Turnout', 'Lessons', 'Services'] as const;
 type Tab = (typeof SETTINGS_TABS)[number];
 
 /** A row of tabs along the top of the settings page; scrolls sideways on narrow phones. */
@@ -116,6 +117,235 @@ function About() {
   );
 }
 
+/** One barn: its stable count, which you can type to add or remove numbered stables, and a remove button. */
+function BarnRow({ barn: b, last }: { barn: string; last: boolean }) {
+  const { db, mutate } = useStore();
+  const stables = db.stables.filter((s) => s.block === b);
+  const horses = db.horses.filter((h) => horseBarn(db, h) === b);
+  const [count, setCount] = useState(String(stables.length));
+  const [problem, setProblem] = useState('');
+  const wanted = Math.min(200, Number(count) || 0);
+  const apply = () => {
+    let blocked: string[] = [];
+    mutate((d) => {
+      blocked = setStableCount(d, b, wanted);
+    });
+    setProblem(
+      blocked.length
+        ? `${blocked.join(', ')} ${blocked.length === 1 ? 'has a horse' : 'have horses'} in. Move them before lowering the number.`
+        : '',
+    );
+    if (blocked.length) setCount(String(stables.length));
+  };
+  return (
+    <View style={{ paddingVertical: 12, borderBottomWidth: last ? 0 : 0.5, borderBottomColor: colors.stone }}>
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>{b}</Text>
+          <Small>
+            {stables.length} stable{stables.length === 1 ? '' : 's'} · {horses.length} horse{horses.length === 1 ? '' : 's'}
+            {stables.length
+              ? ` · ${stables.length - stables.filter((s) => db.horses.some((h) => h.stableId === s.id)).length} empty`
+              : ''}
+          </Small>
+        </View>
+        <IconButton
+          name="trash-2"
+          color={colors.faint}
+          onPress={() =>
+            confirm(
+              stables.length || horses.length
+                ? `Remove ${b}? Its ${stables.length} stables go too, and its horses will need a new barn.`
+                : `Remove ${b}?`,
+              () =>
+                mutate((d) => {
+                  const ids = d.stables.filter((s) => s.block === b).map((s) => s.id);
+                  d.stables = d.stables.filter((s) => s.block !== b);
+                  for (const h of d.horses) {
+                    if (h.barn === b || (h.stableId && ids.includes(h.stableId))) {
+                      h.barn = undefined;
+                      h.stableId = undefined;
+                    }
+                  }
+                  d.yard.barns = barnsOf(d).filter((x) => x !== b);
+                }),
+              'Remove barn',
+            )
+          }
+        />
+      </Row>
+      <Row style={{ marginTop: space.sm, alignItems: 'flex-end' }}>
+        <View style={{ flex: 1 }}>
+          <Field
+            label="Number of stables"
+            keyboardType="number-pad"
+            value={count}
+            onChangeText={(v) => {
+              setCount(v.replace(/\D/g, ''));
+              setProblem('');
+            }}
+            accessibilityLabel={`Number of stables in ${b}`}
+          />
+        </View>
+        <View style={{ marginBottom: space.md }}>
+          <Button small label="Set" disabled={wanted === stables.length} onPress={apply} />
+        </View>
+      </Row>
+      {!!problem && <Small style={{ color: colors.rose }}>{problem}</Small>}
+    </View>
+  );
+}
+
+const LEVELS = { owner: 'Horse owner', staff: 'Staff' } as const;
+const ACCESS = {
+  owner: 'Sees and edits only their own horses, their bills and messages.',
+  staff: "Sees every horse's care, needs attention and owner requests. No passports, vaccinations or billing.",
+} as const;
+
+/** Everyone at the yard: change a person's access level, add people and remove them. */
+function Users() {
+  const { db, mutate } = useStore();
+  const me = useMe();
+  const [person, setPerson] = useState({ name: '', email: '', phone: '', role: 'owner' as 'owner' | 'staff' });
+  const [problem, setProblem] = useState('');
+  const people = db.users.filter((u) => u.role !== 'yard');
+  const horsesOf = (id: string) => db.horses.filter((h) => h.ownerId === id);
+
+  const setRole = (id: string, role: 'owner' | 'staff') => {
+    const u = db.users.find((x) => x.id === id);
+    if (!u || u.role === role) return;
+    const horses = horsesOf(id).map((h) => h.name);
+    const message =
+      role === 'staff'
+        ? `Give ${u.name} staff access? ${ACCESS.staff}` +
+          (horses.length ? ` As staff they can see ${horses.join(' & ')} but no longer edit them or see their own bills.` : '')
+        : `Change ${u.name} to a horse owner? They lose staff access and see only their own horses.`;
+    confirm(
+      message,
+      () =>
+        mutate((d) => {
+          const x = d.users.find((y) => y.id === id);
+          if (x) x.role = role;
+        }),
+      role === 'staff' ? 'Make staff' : 'Make horse owner',
+    );
+  };
+
+  return (
+    <>
+      <Small style={{ marginBottom: space.md }}>
+        Choose each person's access level. Only you, the yard owner, can change these.
+      </Small>
+      <Card style={{ paddingVertical: 0, marginBottom: space.lg }}>
+        <ListItem
+          title={me.name}
+          subtitle="Yard owner · everything, including settings, billing and users"
+          left={<PersonAvatar name={me.name} />}
+          last={!people.length}
+        />
+        {people.map((u, i) => {
+          const horses = horsesOf(u.id);
+          return (
+            <View
+              key={u.id}
+              style={{
+                paddingVertical: 12,
+                borderBottomWidth: i === people.length - 1 ? 0 : 0.5,
+                borderBottomColor: colors.stone,
+              }}
+            >
+              <Row>
+                <PersonAvatar name={u.name} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>{u.name}</Text>
+                  <Small>
+                    {[u.email, horses.length ? horses.map((h) => h.name).join(' & ') : ''].filter(Boolean).join(' · ') ||
+                      'No details'}
+                  </Small>
+                </View>
+                {!horses.length && (
+                  <IconButton
+                    name="trash-2"
+                    color={colors.faint}
+                    onPress={() =>
+                      confirm(
+                        `Remove ${u.name}? They won't be able to sign in.`,
+                        () =>
+                          mutate((d) => {
+                            d.users = d.users.filter((x) => x.id !== u.id);
+                          }),
+                        'Remove',
+                      )
+                    }
+                  />
+                )}
+              </Row>
+              <View style={{ marginTop: space.sm }}>
+                <Chips
+                  label="Access level"
+                  options={['Horse owner', 'Staff'] as const}
+                  value={LEVELS[u.role as 'owner' | 'staff']}
+                  onChange={(v) => setRole(u.id, v === 'Staff' ? 'staff' : 'owner')}
+                />
+                <Small style={{ marginTop: -6 }}>{ACCESS[u.role as 'owner' | 'staff']}</Small>
+              </View>
+            </View>
+          );
+        })}
+      </Card>
+
+      <Section title="Add a person">
+        <Field
+          label="Name"
+          value={person.name}
+          onChangeText={(v) => setPerson({ ...person, name: v })}
+          placeholder="e.g. Amy Green"
+        />
+        <Field
+          label="Email"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          value={person.email}
+          onChangeText={(v) => setPerson({ ...person, email: v })}
+        />
+        <Field
+          label="Phone"
+          keyboardType="phone-pad"
+          value={person.phone}
+          onChangeText={(v) => setPerson({ ...person, phone: v })}
+        />
+        <Chips
+          label="Access level"
+          options={['Horse owner', 'Staff'] as const}
+          value={LEVELS[person.role]}
+          onChange={(v) => setPerson({ ...person, role: v === 'Staff' ? 'staff' : 'owner' })}
+        />
+        <Button
+          icon="user-plus"
+          label="Add person"
+          disabled={!person.name.trim()}
+          onPress={() => {
+            const name = person.name.trim();
+            if (db.users.some((u) => u.name.toLowerCase() === name.toLowerCase())) {
+              setProblem(`${name} is already on the list.`);
+              return;
+            }
+            mutate((d) => {
+              d.users.push({ id: uid('u'), name, email: person.email.trim(), phone: person.phone.trim(), role: person.role });
+            });
+            setPerson({ name: '', email: '', phone: '', role: 'owner' });
+            setProblem('');
+          }}
+        />
+        {!!problem && <Small style={{ color: colors.rose, marginTop: 6 }}>{problem}</Small>}
+        <Small style={{ marginTop: space.sm }}>
+          In this demo, new people appear on the sign-in screen. Real invitations by email arrive with the server.
+        </Small>
+      </Section>
+    </>
+  );
+}
+
 /** Add and remove barns. */
 function Barns() {
   const { db, mutate } = useStore();
@@ -125,44 +355,9 @@ function Barns() {
     <>
       <Section title="Barns">
         <Card style={{ paddingVertical: 0 }}>
-          {barns.map((b, i) => {
-            const stables = db.stables.filter((s) => s.block === b);
-            const horses = db.horses.filter((h) => horseBarn(db, h) === b);
-            return (
-              <ListItem
-                key={b}
-                last={i === barns.length - 1}
-                title={b}
-                subtitle={`${stables.length} stable${stables.length === 1 ? '' : 's'} · ${horses.length} horse${horses.length === 1 ? '' : 's'}`}
-                right={
-                  <IconButton
-                    name="trash-2"
-                    color={colors.faint}
-                    onPress={() =>
-                      confirm(
-                        stables.length || horses.length
-                          ? `Remove ${b}? Its ${stables.length} stables go too, and its horses will need a new barn.`
-                          : `Remove ${b}?`,
-                        () =>
-                          mutate((d) => {
-                            const ids = d.stables.filter((s) => s.block === b).map((s) => s.id);
-                            d.stables = d.stables.filter((s) => s.block !== b);
-                            for (const h of d.horses) {
-                              if (h.barn === b || (h.stableId && ids.includes(h.stableId))) {
-                                h.barn = undefined;
-                                h.stableId = undefined;
-                              }
-                            }
-                            d.yard.barns = barnsOf(d).filter((x) => x !== b);
-                          }),
-                        'Remove barn',
-                      )
-                    }
-                  />
-                }
-              />
-            );
-          })}
+          {barns.map((b, i) => (
+            <BarnRow key={b} barn={b} last={i === barns.length - 1} />
+          ))}
         </Card>
         <Spacer h={space.sm} />
         <Row>
@@ -182,7 +377,10 @@ function Barns() {
             }}
           />
         </Row>
-        <Small>Choose each horse's barn from its edit screen. Add stables to a barn on the Yard tab.</Small>
+        <Small>
+          Type how many stables each barn has and tap Set: they're numbered for you (Top 1, Top 2…). Then choose each horse's barn
+          and stable from the drop-downs on its edit screen, or with the move button on the Yard tab.
+        </Small>
       </Section>
     </>
   );
@@ -313,6 +511,7 @@ function YardSettings() {
             <LiveryPrices />
           </>
         )}
+        {tab === 'Users' && <Users />}
         {tab === 'Barns' && <Barns />}
         {tab === 'Turnout' && <Turnout />}
         {tab === 'Lessons' && <Lessons />}

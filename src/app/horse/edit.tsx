@@ -8,6 +8,7 @@ import {
   Card,
   Checkbox,
   Checkboxes,
+  Empty,
   Chips,
   DateField,
   Field,
@@ -174,6 +175,15 @@ function EditHorse() {
       ))}
     </Section>
   );
+
+  // Horse owners can only edit their own horses.
+  if (existing && me.role === 'owner' && existing.ownerId !== me.id) {
+    return (
+      <Screen>
+        <Empty icon="lock" text="You can only edit your own horses." />
+      </Screen>
+    );
+  }
 
   return (
     <>

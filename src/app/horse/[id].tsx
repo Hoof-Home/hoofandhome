@@ -59,6 +59,15 @@ export default function HorseProfile() {
     );
   }
 
+  // Horse owners only ever see their own horses.
+  if (me.role === 'owner' && horse.ownerId !== me.id) {
+    return (
+      <Screen>
+        <Empty icon="lock" text="You can only see your own horses." />
+      </Screen>
+    );
+  }
+
   const isOwner = horse.ownerId === me.id;
   const canEdit = isOwner || me.role === 'yard';
   // Yard staff see everything about a horse's care, but not its passport or vaccinations.

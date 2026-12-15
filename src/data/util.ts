@@ -6,6 +6,53 @@ export function turnoutLabel(h: Horse): string {
   return parts.filter(Boolean).join(' · ') || h.turnout;
 }
 
+/** The number at the end of a stable's name ("Top 12" → 12), if it has one. */
+export function stableNumber(name: string): number | undefined {
+  const m = name.match(/(\d+)\s*$/);
+  return m ? Number(m[1]) : undefined;
+}
+
+/** The short name a barn's stables are numbered with: "Top Barn" → "Top", unless another barn starts the same way. */
+export function stablePrefix(db: DB, barn: string): string {
+  const first = barn.split(/\s+/)[0];
+  const clash = barnsOf(db).some((b) => b !== barn && b.split(/\s+/)[0] === first);
+  return clash ? barn : first;
+}
+
+/**
+ * Give a barn exactly `count` stables, numbered 1 to count. Adds missing numbers, and removes the highest-numbered
+ * empty stables when lowering it. Returns the names of occupied stables that stop it going lower; nothing changes then.
+ */
+export function setStableCount(d: DB, barn: string, count: number): string[] {
+  const prefix = stablePrefix(d, barn);
+  const inBarn = d.stables.filter((s) => s.block === barn);
+  if (count < inBarn.length) {
+    const byNumber = [...inBarn].sort((a, b) => (stableNumber(b.name) ?? 0) - (stableNumber(a.name) ?? 0));
+    const remove = byNumber.slice(0, inBarn.length - count);
+    const occupied = remove.filter((s) => d.horses.some((h) => h.stableId === s.id)).map((s) => s.name);
+    if (occupied.length) return occupied;
+    const ids = new Set(remove.map((s) => s.id));
+    d.stables = d.stables.filter((s) => !ids.has(s.id));
+  } else {
+    const used = new Set(inBarn.map((s) => stableNumber(s.name)));
+    let n = 1;
+    for (let added = inBarn.length; added < count; n++) {
+      if (used.has(n)) continue;
+      d.stables.push({ id: uid('s'), name: `${prefix} ${n}`, block: barn });
+      added++;
+    }
+  }
+  // Keep stables in barn order, then by number, so every list and drop-down reads 1, 2, 3…
+  const order = barnsOf(d);
+  d.stables.sort(
+    (a, b) =>
+      order.indexOf(a.block) - order.indexOf(b.block) ||
+      (stableNumber(a.name) ?? 9999) - (stableNumber(b.name) ?? 9999) ||
+      a.name.localeCompare(b.name),
+  );
+  return [];
+}
+
 export function uid(prefix = 'id'): string {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }

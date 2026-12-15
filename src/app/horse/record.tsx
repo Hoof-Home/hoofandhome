@@ -52,7 +52,8 @@ function AddRecord() {
   const [image, setImage] = useState<string | undefined>();
   const [done, setDone] = useState(false);
 
-  const horse = db.horses.find((h) => h.id === horseId);
+  // Owners can only add records to their own horses.
+  const horse = myHorses.find((h) => h.id === horseId);
 
   const canSave =
     !!horse &&
