@@ -20,7 +20,7 @@ import {
   Select,
 } from '@/components/ui';
 import { useStore } from '@/data/store';
-import { balance, barnsOf, money, uid } from '@/data/util';
+import { balance, barnsOf, money, turnoutLabel, uid } from '@/data/util';
 import { colors, fonts, radius, space } from '@/theme';
 import { on } from '@/data/features';
 import { MoveHorse } from '@/components/MoveHorse';
@@ -218,7 +218,7 @@ function Turnout() {
               key={h.id}
               last={i === db.horses.length - 1}
               title={h.name}
-              subtitle={h.turnout || 'No routine set'}
+              subtitle={turnoutLabel(h) || 'No routine set'}
               onPress={() => router.push(`/horse/edit?id=${h.id}`)}
             />
           ))}

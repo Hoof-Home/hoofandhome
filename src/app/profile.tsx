@@ -54,6 +54,8 @@ export default function Profile() {
           <>
             <Button variant="secondary" icon="settings" label="Yard settings" onPress={() => router.push('/yard-settings')} />
             <Spacer h={space.md} />
+            <Button variant="secondary" icon="bar-chart-2" label="Usage reports" onPress={() => router.push('/reports')} />
+            <Spacer h={space.md} />
             <Button variant="secondary" icon="tag" label="Pricing" onPress={() => router.push('/pricing')} />
             <Spacer h={space.md} />
             <Button variant="secondary" icon="sliders" label="Features" onPress={() => router.push('/features')} />

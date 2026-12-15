@@ -1,111 +1,19 @@
 import { Stack } from 'expo-router';
-import React, { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import React from 'react';
 
 import { only } from '@/components/guards';
-import { Button, Card, Field, Icon, IconButton, Row, Screen, Section, Select, Small, Toggle, confirm } from '@/components/ui';
+import { LessonPrice, LiveryPrices, ServicePrices } from '@/components/PriceList';
+import { Icon, Row, Screen, Small } from '@/components/ui';
 import { on } from '@/data/features';
 import { useStore } from '@/data/store';
-import type { LiveryType } from '@/data/types';
-import { priceGroups, uid } from '@/data/util';
-import { colors, fonts, radius, space } from '@/theme';
-
-const NEW_CATEGORY = 'New category…';
-
-/** A price you can type straight into. Saves as you type. */
-function PriceInput({ value, onChange }: { value: number; onChange: (n: number) => void }) {
-  const [text, setText] = useState(String(value));
-  return (
-    <Row gap={4}>
-      <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15, color: colors.muted }}>£</Text>
-      <TextInput
-        value={text}
-        keyboardType="decimal-pad"
-        accessibilityLabel="Price"
-        onChangeText={(v) => {
-          const clean = v.replace(/[^\d.]/g, '');
-          setText(clean);
-          onChange(Number(clean) || 0);
-        }}
-        style={{
-          width: 78,
-          paddingVertical: 8,
-          paddingHorizontal: 10,
-          borderRadius: radius.sm,
-          borderWidth: 1,
-          borderColor: colors.stone,
-          backgroundColor: colors.white,
-          fontFamily: fonts.sansBold,
-          fontSize: 15,
-          color: colors.ink,
-          textAlign: 'right',
-        }}
-      />
-    </Row>
-  );
-}
-
-function PriceRow({
-  title,
-  sub,
-  price,
-  onPrice,
-  last,
-  right,
-  onSub,
-}: {
-  title: string;
-  sub?: string;
-  price: number;
-  onPrice: (n: number) => void;
-  last?: boolean;
-  right?: React.ReactNode;
-  onSub?: () => void;
-}) {
-  return (
-    <Row
-      style={{
-        paddingVertical: 12,
-        borderBottomWidth: last ? 0 : 0.5,
-        borderBottomColor: colors.stone,
-      }}
-    >
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>{title}</Text>
-        {!!sub &&
-          (onSub ? (
-            <Pressable onPress={onSub} hitSlop={6}>
-              <Small style={{ color: colors.forestSoft, textDecorationLine: 'underline' }}>{sub}</Small>
-            </Pressable>
-          ) : (
-            <Small>{sub}</Small>
-          ))}
-      </View>
-      <PriceInput value={price} onChange={onPrice} />
-      {right}
-    </Row>
-  );
-}
+import { colors, space } from '@/theme';
 
 /**
  * The yard's price list. Livery prices go with each horse's livery type; everything else is an item
  * with a category. Invoices add these with one tap, and requestable items appear for owners to ask for.
  */
 function Pricing() {
-  const { db, mutate } = useStore();
-  const groups = priceGroups(db.services);
-  const categories = groups.map(([c]) => c);
-  const [item, setItem] = useState({ name: '', price: '', unit: 'each', requestable: true });
-  const [category, setCategory] = useState<string | undefined>(categories[0] ?? NEW_CATEGORY);
-  const [newCategory, setNewCategory] = useState('');
-  const chosenCategory = category === NEW_CATEGORY ? newCategory.trim() : category;
-
-  const setService = (id: string, patch: Partial<(typeof db.services)[number]>) =>
-    mutate((d) => {
-      const s = d.services.find((x) => x.id === id);
-      if (s) Object.assign(s, patch);
-    });
-
+  const { db } = useStore();
   return (
     <>
       <Stack.Screen options={{ title: 'Pricing' }} />
@@ -115,135 +23,11 @@ function Pricing() {
           owner requests a service. Changes save as you type.
         </Small>
 
-        <Section title="Livery (per month)">
-          <Card style={{ paddingVertical: 0 }}>
-            {(Object.keys(db.yard.liveryPrices) as LiveryType[]).map((k, i, all) => (
-              <PriceRow
-                key={k}
-                title={`${k} Livery`}
-                sub={(() => {
-                  const n = db.horses.filter((h) => h.livery === k).length;
-                  return `${n} ${n === 1 ? 'horse' : 'horses'} on ${k} livery`;
-                })()}
-                price={db.yard.liveryPrices[k]}
-                onPrice={(n) =>
-                  mutate((d) => {
-                    d.yard.liveryPrices[k] = n;
-                  })
-                }
-                last={i === all.length - 1}
-              />
-            ))}
-          </Card>
-        </Section>
+        <LiveryPrices />
 
-        {on(db, 'lessons') && (
-          <Section title="Lessons">
-            <Card style={{ paddingVertical: 0 }}>
-              <PriceRow
-                title="Lesson"
-                sub="Per 30 minutes"
-                price={db.yard.lessonPrice}
-                onPrice={(n) =>
-                  mutate((d) => {
-                    d.yard.lessonPrice = n;
-                  })
-                }
-                last
-              />
-            </Card>
-          </Section>
-        )}
+        {on(db, 'lessons') && <LessonPrice />}
 
-        {groups.map(([cat, items]) => (
-          <Section key={cat} title={cat}>
-            <Card style={{ paddingVertical: 0 }}>
-              {items.map((s, i) => (
-                <PriceRow
-                  key={s.id}
-                  title={s.name}
-                  sub={`${s.unit} · ${s.requestable === false ? 'invoice only' : 'owners can request'}`}
-                  onSub={() => setService(s.id, { requestable: s.requestable === false })}
-                  price={s.price}
-                  onPrice={(n) => setService(s.id, { price: n })}
-                  last={i === items.length - 1}
-                  right={
-                    <IconButton
-                      name="trash-2"
-                      color={colors.faint}
-                      onPress={() =>
-                        confirm(`Remove ${s.name} from your prices?`, () =>
-                          mutate((d) => {
-                            d.services = d.services.filter((x) => x.id !== s.id);
-                          }),
-                        )
-                      }
-                    />
-                  }
-                />
-              ))}
-            </Card>
-          </Section>
-        ))}
-
-        <Section title="Add an item">
-          <Card>
-            <Field
-              label="Item"
-              value={item.name}
-              onChangeText={(v) => setItem({ ...item, name: v })}
-              placeholder="e.g. Blanket Clip, Mane pull, Hay bale"
-            />
-            <Row>
-              <View style={{ flex: 1 }}>
-                <Field
-                  label="Price (£)"
-                  keyboardType="decimal-pad"
-                  value={item.price}
-                  onChangeText={(v) => setItem({ ...item, price: v.replace(/[^\d.]/g, '') })}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Field
-                  label="Per"
-                  value={item.unit}
-                  onChangeText={(v) => setItem({ ...item, unit: v })}
-                  placeholder="each / per day"
-                />
-              </View>
-            </Row>
-            <Select label="Category" options={[...categories, NEW_CATEGORY]} value={category} onChange={setCategory} />
-            {category === NEW_CATEGORY && (
-              <Field label="New category" value={newCategory} onChangeText={setNewCategory} placeholder="e.g. Schooling" />
-            )}
-            <Toggle
-              label="Owners can request this"
-              hint="Off for things you only charge for, like bedding."
-              value={item.requestable}
-              onChange={(v) => setItem({ ...item, requestable: v })}
-            />
-            <Button
-              icon="plus"
-              label="Add to price list"
-              disabled={!item.name.trim() || !item.price || !chosenCategory}
-              onPress={() => {
-                mutate((d) => {
-                  d.services.push({
-                    id: uid('sv'),
-                    name: item.name.trim(),
-                    price: Number(item.price),
-                    unit: item.unit.trim() || 'each',
-                    category: chosenCategory,
-                    requestable: item.requestable,
-                  });
-                });
-                if (category === NEW_CATEGORY) setCategory(chosenCategory);
-                setItem({ name: '', price: '', unit: 'each', requestable: true });
-                setNewCategory('');
-              }}
-            />
-          </Card>
-        </Section>
+        <ServicePrices />
         <Row style={{ justifyContent: 'center' }} gap={6}>
           <Icon name="info" size={14} color={colors.faint} />
           <Small>Prices on invoices you've already sent don't change.</Small>

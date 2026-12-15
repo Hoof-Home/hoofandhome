@@ -200,7 +200,14 @@ export default function HorseProfile() {
               label="Turnout field"
               value={paddock ? `${paddock.name}${paddock.notes ? ` · ${paddock.notes}` : ''}` : undefined}
             />
-            <KeyValue label="Turnout routine" value={horse.turnout} last />
+            <KeyValue label="Winter turnout" value={horse.turnoutWinter} />
+            <KeyValue label="Summer turnout" value={horse.turnoutSummer} />
+            {!!horse.turnout && <KeyValue label="Turnout notes" value={horse.turnout} />}
+            <KeyValue
+              label="Bedding"
+              value={(horse.bedding ?? []).map((b) => (b === 'Other' && horse.beddingOther ? horse.beddingOther : b)).join(', ')}
+              last
+            />
           </Card>
         </Section>
 
@@ -209,8 +216,8 @@ export default function HorseProfile() {
             <KeyValue label="Morning" value={horse.feeding.am} />
             <KeyValue label="Evening" value={horse.feeding.pm} />
             <KeyValue
-              label={horse.feeding.forage ?? 'Hay / haylage'}
-              value={horse.feeding.hay || (horse.feeding.forage ? 'Yes' : '')}
+              label={horse.feeding.forage?.length ? horse.feeding.forage.join(' & ') : 'Hay / haylage'}
+              value={horse.feeding.hay || (horse.feeding.forage?.length ? 'Yes' : '')}
             />
             <KeyValue label="Supplements" value={horse.feeding.supplements} />
             <KeyValue label="Notes" value={horse.feeding.notes} last />
@@ -224,7 +231,7 @@ export default function HorseProfile() {
             <KeyValue label="Bit" value={horse.tack.bit} />
             <KeyValue label="Rugs" value={horse.tack.rugs} />
             <KeyValue label="Boots" value={horse.tack.boots} />
-            <KeyValue label="Notes" value={horse.tack.notes} last />
+            <KeyValue label="Peg number" value={horse.tack.peg} last />
           </Card>
         </Section>
 

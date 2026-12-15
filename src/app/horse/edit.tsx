@@ -1,10 +1,25 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 
-import { Button, Chips, Field, Screen, Section, Select, Spacer, Toggle } from '@/components/ui';
+import {
+  Body,
+  Button,
+  Card,
+  Checkboxes,
+  Chips,
+  Field,
+  KeyValue,
+  Screen,
+  Section,
+  Select,
+  Small,
+  Spacer,
+  Toggle,
+} from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
-import type { Contact, ContactKind, Horse, LiveryType } from '@/data/types';
+import { BEDDINGS, FORAGES, TURNOUT_TIMES } from '@/data/types';
+import type { Contact, ContactKind, Horse, LiveryType, TurnoutTime } from '@/data/types';
 import { barnsOf, horseBarn, uid } from '@/data/util';
 import { space } from '@/theme';
 import { only } from '@/components/guards';
@@ -69,7 +84,15 @@ function EditHorse() {
       if (name || phone)
         tidy[k] = { name: name || (k === 'vet' ? 'Vet' : k === 'farrier' ? 'Farrier' : 'Physio'), phone, practice };
     }
-    const next = { ...h, contacts: tidy };
+    const next: Horse = { ...h, contacts: tidy };
+    // Only the yard owner sets livery, barn, stable and turnout field.
+    if (!isYard) {
+      next.livery = existing?.livery ?? 'Full';
+      next.barn = existing?.barn;
+      next.stableId = existing?.stableId;
+      next.paddockId = existing?.paddockId;
+    }
+    if (!next.bedding?.includes('Other')) next.beddingOther = undefined;
     mutate((d) => {
       const i = d.horses.findIndex((x) => x.id === next.id);
       if (i >= 0) d.horses[i] = next;
@@ -179,9 +202,27 @@ function EditHorse() {
         </Section>
 
         <Section title="Livery & turnout">
-          <Chips label="Livery" options={LIVERIES} value={h.livery} onChange={(v) => set('livery', v as LiveryType)} />
+          {!isYard &&
+            (existing ? (
+              <>
+                <Card style={{ paddingVertical: 4 }}>
+                  <KeyValue label="Livery" value={existing.livery} />
+                  <KeyValue label="Barn" value={horseBarn(db, existing)} />
+                  <KeyValue label="Stable" value={db.stables.find((x) => x.id === existing.stableId)?.name} />
+                  <KeyValue label="Turnout field" value={db.paddocks.find((x) => x.id === existing.paddockId)?.name} last />
+                </Card>
+                <Small style={{ marginTop: 6, marginBottom: space.md }}>
+                  Set by {db.yard.name}. Ask the yard if any of these need to change.
+                </Small>
+              </>
+            ) : (
+              <Card tone="moss" style={{ marginBottom: space.md }}>
+                <Body>{db.yard.name} will set your horse's livery, stable and turnout field.</Body>
+              </Card>
+            ))}
           {isYard && (
             <>
+              <Chips label="Livery" options={LIVERIES} value={h.livery} onChange={(v) => set('livery', v as LiveryType)} />
               <Select
                 label="Barn"
                 options={['Not set', ...barnsOf(db)]}
@@ -210,25 +251,37 @@ function EditHorse() {
               />
             </>
           )}
+          <Select
+            label="Winter turnout"
+            options={['Not set', ...TURNOUT_TIMES]}
+            value={h.turnoutWinter ?? 'Not set'}
+            onChange={(v) => set('turnoutWinter', v === 'Not set' ? undefined : (v as TurnoutTime))}
+          />
+          <Select
+            label="Summer turnout"
+            options={['Not set', ...TURNOUT_TIMES]}
+            value={h.turnoutSummer ?? 'Not set'}
+            onChange={(v) => set('turnoutSummer', v === 'Not set' ? undefined : (v as TurnoutTime))}
+          />
           <Field
-            label="Turnout routine"
+            label="Turnout notes"
             value={h.turnout}
             onChangeText={(v) => set('turnout', v)}
-            placeholder="e.g. Out 8am–3pm, in overnight"
+            placeholder="Optional, e.g. in if it's very wet, out with the geldings"
           />
         </Section>
 
         <Section title="Feeding">
           <Field label="Morning feed" value={h.feeding.am} onChangeText={(v) => setFeed('am', v)} />
           <Field label="Evening feed" value={h.feeding.pm} onChangeText={(v) => setFeed('pm', v)} />
-          <Chips
+          <Checkboxes
             label="Hay or haylage"
-            options={['Hay', 'Haylage'] as const}
+            options={FORAGES}
             value={h.feeding.forage}
             onChange={(v) => setH((p) => ({ ...p, feeding: { ...p.feeding, forage: v } }))}
           />
           <Field
-            label={`How much ${h.feeding.forage ? h.feeding.forage.toLowerCase() : 'hay or haylage'}`}
+            label={`How much ${h.feeding.forage?.length ? h.feeding.forage.join(' and ').toLowerCase() : 'hay or haylage'}`}
             value={h.feeding.hay}
             onChangeText={(v) => setFeed('hay', v)}
             placeholder="e.g. 1 net morning, 2 nets night, soaked"
@@ -237,13 +290,25 @@ function EditHorse() {
           <Field label="Feeding notes" multiline value={h.feeding.notes} onChangeText={(v) => setFeed('notes', v)} />
         </Section>
 
+        <Section title="Bedding">
+          <Checkboxes label="Bedding" options={BEDDINGS} value={h.bedding} onChange={(v) => set('bedding', v)} />
+          {h.bedding?.includes('Other') && (
+            <Field
+              label="Other bedding"
+              value={h.beddingOther ?? ''}
+              onChangeText={(v) => set('beddingOther', v)}
+              placeholder="e.g. Wood pellets, rubber matting"
+            />
+          )}
+        </Section>
+
         <Section title="Tack & rugs">
           <Field label="Saddle" value={h.tack.saddle} onChangeText={(v) => setTack('saddle', v)} />
           <Field label="Bridle" value={h.tack.bridle} onChangeText={(v) => setTack('bridle', v)} />
           <Field label="Bit" value={h.tack.bit} onChangeText={(v) => setTack('bit', v)} />
           <Field label="Rugs" value={h.tack.rugs} onChangeText={(v) => setTack('rugs', v)} />
           <Field label="Boots" value={h.tack.boots} onChangeText={(v) => setTack('boots', v)} />
-          <Field label="Tack notes" multiline value={h.tack.notes} onChangeText={(v) => setTack('notes', v)} />
+          <Field label="Peg number" value={h.tack.peg ?? ''} onChangeText={(v) => setTack('peg', v)} placeholder="e.g. 12" />
         </Section>
 
         <Section title="Quirks & needs">

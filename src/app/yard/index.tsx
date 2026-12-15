@@ -90,6 +90,7 @@ export default function YardToday() {
                 onPress={() => router.push('/invoice/new')}
               />
             )}
+            <Button small variant="secondary" icon="bar-chart-2" label="Reports" onPress={() => router.push('/reports')} />
             <Button small variant="secondary" icon="tag" label="Pricing" onPress={() => router.push('/pricing')} />
             <Button small variant="secondary" icon="sliders" label="Features" onPress={() => router.push('/features')} />
           </>

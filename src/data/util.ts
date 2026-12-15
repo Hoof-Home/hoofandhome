@@ -1,5 +1,11 @@
 import type { DB, Horse, Invoice, Role, Service } from './types';
 
+/** A horse's turnout routine in a line, e.g. "Winter: Day · Summer: Day & night". */
+export function turnoutLabel(h: Horse): string {
+  const parts = [h.turnoutWinter && `Winter: ${h.turnoutWinter}`, h.turnoutSummer && `Summer: ${h.turnoutSummer}`];
+  return parts.filter(Boolean).join(' · ') || h.turnout;
+}
+
 export function uid(prefix = 'id'): string {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }

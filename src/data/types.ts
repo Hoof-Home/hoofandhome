@@ -53,6 +53,14 @@ export type Visit = {
   done: boolean;
 };
 
+export const FORAGES = ['Hay', 'Haylage'] as const;
+export type Forage = (typeof FORAGES)[number];
+export const BEDDINGS = ['Straw', 'Shavings', 'Other'] as const;
+export type Bedding = (typeof BEDDINGS)[number];
+
+export const TURNOUT_TIMES = ['Day', 'Night', 'Day & night', 'Kept in'] as const;
+export type TurnoutTime = (typeof TURNOUT_TIMES)[number];
+
 export type Contact = { name: string; phone: string; practice?: string };
 export type ContactKind = 'vet' | 'farrier' | 'physio';
 
@@ -74,11 +82,15 @@ export type Horse = {
   barn?: string; // which barn the horse lives in
   stableId?: string;
   paddockId?: string;
-  turnout: string; // e.g. "AM turnout, in overnight"
+  turnoutWinter?: TurnoutTime;
+  turnoutSummer?: TurnoutTime;
+  turnout: string; // optional notes on the routine, e.g. "in if it's very wet"
   underVetCare: boolean;
   vetCareNote?: string;
-  feeding: { am: string; pm: string; forage?: 'Hay' | 'Haylage'; hay: string; supplements: string; notes: string };
-  tack: { saddle: string; bridle: string; bit: string; rugs: string; boots: string; notes: string };
+  feeding: { am: string; pm: string; forage?: Forage[]; hay: string; supplements: string; notes: string };
+  bedding?: Bedding[];
+  beddingOther?: string; // what "Other" bedding is
+  tack: { saddle: string; bridle: string; bit: string; rugs: string; boots: string; peg?: string; notes: string };
   quirks: string;
   contacts?: Partial<Record<ContactKind, Contact>>; // the horse's own vet, farrier and physio
   documents: HorseDoc[];

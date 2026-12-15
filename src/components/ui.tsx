@@ -283,6 +283,68 @@ export function Field({ label, hint, multiline, style, ...props }: TextInputProp
   );
 }
 
+/** A tick box. Several can be ticked at once. */
+export function Checkbox({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Pressable
+      onPress={() => onChange(!value)}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: value }}
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <View
+        style={{
+          width: 22,
+          height: 22,
+          borderRadius: 6,
+          borderWidth: 1.5,
+          borderColor: value ? colors.forest : colors.taupe,
+          backgroundColor: value ? colors.forest : colors.paper,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {value && <Feather name="check" size={15} color={colors.cream} />}
+      </View>
+      <Text style={styles.listTitle}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A row of tick boxes for a list of options; the value is everything ticked. */
+export function Checkboxes<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly T[];
+  value: readonly T[] | undefined;
+  onChange: (v: T[]) => void;
+}) {
+  const ticked = value ?? [];
+  return (
+    <View style={{ marginBottom: space.md }}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg }}>
+        {options.map((o) => (
+          <Checkbox
+            key={o}
+            label={o}
+            value={ticked.includes(o)}
+            onChange={(on) => onChange(on ? options.filter((x) => x === o || ticked.includes(x)) : ticked.filter((x) => x !== o))}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export function Toggle({
   label,
   value,

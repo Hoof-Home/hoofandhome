@@ -179,7 +179,7 @@ function YardLessons() {
               With {db.yard.instructor || 'the yard'} in the {db.yard.lessonArena.toLowerCase()} · on the hour or half past
             </Small>
           </View>
-          <Button small variant="secondary" label="Change" onPress={() => router.push('/yard-settings')} />
+          <Button small variant="secondary" label="Change" onPress={() => router.push('/yard-settings?tab=Lessons')} />
         </Row>
       </Card>
 

@@ -24,7 +24,12 @@ Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the 
 - Book 30-minute lessons in the indoor arena. Times other people have booked show as taken. Pick a day, choose any open time on the hour or half past, choose a horse and add a note. You can cancel later, and the yard is told either way.
 - Request extra services, such as rug changes, clipping or holding for the farrier.
 - Message the yard team. A ticker at the top of Home shows the latest notices; tap it for the noticeboard page.
-- Feeding details include hay or haylage, and how much.
+- Feeding: hay and haylage are tick boxes (a horse can have both), plus how much.
+- Bedding: Straw, Shavings or Other (with a note), as tick boxes.
+- Turnout: Winter and Summer drop-downs (Day, Night, Day & night, Kept in), plus optional notes.
+- Tack & rugs includes the horse's peg number, which owners can update.
+- Contacts: each horse has its own vet, farrier and physio, with tap-to-call numbers. Staff can see them.
+- Livery, barn, stable and turnout field are set by the yard owner only; owners see them read-only.
 - Tell the yard: ask for full livery for the day, the horse to be kept in, to be ready for the farrier, a haynet in the morning or evening, or something else (a short note). The owner is told when the yard marks it done or not done.
 - Notifications (bell on the home screen, and pushed to the phone): new lesson times to book, answers to requests, and vaccination reminders 30 and 14 days before a booster is due, 48 and 24 hours before, then every day while it's overdue.
 - See their account: a running statement of invoices and payments, with the balance after each.
@@ -41,6 +46,8 @@ Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the 
 - Raise invoices. Livery charges come from your monthly livery prices, and requested services and booked lessons can be pulled straight in. Then send the invoice and record payments.
 - See a running tally for each owner and the total owed to the yard.
 - Opening lesson times notifies every horse owner (times added in one go are sent as one notification).
+- Yard settings has tabs: About, Livery Types, Barns, Turnout (fields), Lessons and Services.
+- Usage reports: how many horses are on hay, haylage, straw, shavings or other bedding, filtered by barn, with a CSV export for ordering.
 - Pricing: one page for livery prices (Full, Part, DIY and more), the lesson price and a price list by category (Clipping: Full, Hunter and Trace Clip; Grooming: Tidy up & Trim; extras). Invoices add any item with one tap, and items marked "owners can request" show up for owners.
 - Features: switch parts of the app on or off for the yard (lessons, arena diary, owner requests, extra services, invoices, messaging, noticeboard, events, vaccination reminders). Anything switched off disappears for everyone, and nothing is deleted.
 - Settings: yard details, barns, arenas and opening hours, instructor and lesson arena.

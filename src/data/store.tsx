@@ -71,6 +71,36 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           if (parsed.version === DB_VERSION) {
             // Barns came after version 5: older saves get one barn per existing stable block.
             if (!parsed.yard.barns) parsed.yard.barns = [...new Set(parsed.stables.map((s) => s.block))];
+            // Winter and summer turnout came later: sample horses pick up their sample routine.
+            if (parsed.horses.some((h) => !h.turnoutWinter && !h.turnoutSummer)) {
+              const sample = seed().horses;
+              for (const h of parsed.horses) {
+                const x = sample.find((y) => y.id === h.id);
+                if (x && !h.turnoutWinter && !h.turnoutSummer) {
+                  h.turnoutWinter = x.turnoutWinter;
+                  h.turnoutSummer = x.turnoutSummer;
+                }
+              }
+            }
+            // Tack notes became a peg number: sample horses pick up their sample peg.
+            {
+              const sample = seed().horses;
+              for (const h of parsed.horses) h.tack.peg ??= sample.find((y) => y.id === h.id)?.tack.peg ?? '';
+            }
+            // Hay and haylage became tick boxes (a horse can have both).
+            for (const h of parsed.horses) {
+              const f = h.feeding.forage as unknown;
+              if (typeof f === 'string') h.feeding.forage = [f as 'Hay' | 'Haylage'];
+            }
+            // Bedding came later: sample horses pick up their sample bedding.
+            if (parsed.horses.some((h) => !h.bedding)) {
+              const sample = seed().horses;
+              for (const h of parsed.horses) {
+                const x = sample.find((y) => y.id === h.id);
+                h.bedding ??= x?.bedding ?? [];
+                h.beddingOther ??= x?.beddingOther;
+              }
+            }
             // Contacts came later too: sample horses pick up their sample vet, farrier and physio.
             if (parsed.horses.some((h) => !h.contacts)) {
               const sample = seed().horses;
