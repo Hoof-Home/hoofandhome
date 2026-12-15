@@ -14,6 +14,7 @@ export default function YardDiary() {
     <Screen>
       <Diary
         items={agendaFor(db, { yardView: staff ? 'staff' : 'yard' })}
+        onRequests={(date) => router.push({ pathname: '/requests', params: { date } })}
         actions={
           staff ? null : (
             <>

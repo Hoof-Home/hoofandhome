@@ -42,7 +42,8 @@ Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the 
 - Message one owner, or several or all of them at once. Each person receives it in their own private conversation.
 - Post updates to the noticeboard page (pinned or not). A ticker at the top of Today cycles through the latest.
 - Add yard events (competitions, clinics, socials, yard closures) to the diary, with an optional announcement to everyone.
-- Owner requests (Tell the yard and extra services) show in the diary under "Requests" on the day they're for, listing every horse's requests with who sent them and whether they're waiting, done or not done. Tap one to open Needs attention. Staff see the same list, and horse owners see their own requests in their diary.
+- Owner requests (Tell the yard and extra services) show in the diary under "Requests" on the day they're for, listing every horse's requests with who sent them and whether they're waiting, done or not done. Tap one to open that request, with Done / Not done. Staff see the same list, and horse owners see their own requests in their diary.
+- Owner requests list (yard owner and staff): open "Today's requests" on Today, or "Tick off & add notes" in the diary, to see every request for a day. Tick each one when it's done (the owner is told), untick it if it still needs doing, and add a yard note that only the yard owner and staff can see.
 - Arenas (indoor, outdoor and isolation): block hours as hired out, maintenance or yard use, with details. The lesson arena shows lesson times.
 - Lesson diary: tap half-hour times to offer them as lessons, repeat a day's times weekly for the next 4 weeks, and see who has booked. Cancelling a booked lesson messages the owner.
 - Raise invoices. Livery charges come from your monthly livery prices, and requested services and booked lessons can be pulled straight in. Then send the invoice and record payments.

@@ -186,6 +186,8 @@ export type CareRequest = {
   other?: string;
   at: string;
   status: 'Sent' | 'Done' | 'Not done';
+  /** Private note for the yard owner and staff; never shown to the horse owner. */
+  yardNote?: string;
   handledBy?: string;
   handledAt?: string;
 };
@@ -198,6 +200,8 @@ export type ServiceRequest = {
   date: string;
   notes?: string;
   status: 'Requested' | 'Confirmed' | 'Done';
+  /** Private note for the yard owner and staff; never shown to the horse owner. */
+  yardNote?: string;
   invoiced: boolean;
 };
 

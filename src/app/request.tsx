@@ -1,0 +1,142 @@
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Text, TextInput, View } from 'react-native';
+
+import { Button, Card, Empty, KeyValue, Pill, Row, Screen, Small, Spacer, confirm } from '@/components/ui';
+import { notifyRequestOutcome } from '@/data/notify';
+import { setYardNote } from '@/data/requests';
+import { useMe, useStore } from '@/data/store';
+import { careLabel, formatDate, isYardSide, relativeDay } from '@/data/util';
+import { colors, fonts, radius, space } from '@/theme';
+
+const when = (iso?: string) => (iso ? `${formatDate(iso.slice(0, 10))}, ${new Date(iso).toTimeString().slice(0, 5)}` : undefined);
+
+/** One owner request, opened from the diary: what was asked, its status, and Done / Not done for the yard. */
+export default function RequestScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { db, mutate } = useStore();
+  const me = useMe();
+  const yardSide = isYardSide(me.role);
+  const care = db.careRequests.find((r) => r.id === id);
+  const service = db.serviceRequests.find((r) => r.id === id);
+  const r = care ?? service;
+  const [note, setNote] = useState(r?.yardNote ?? '');
+  useEffect(() => setNote(r?.yardNote ?? ''), [r?.id, r?.yardNote]);
+
+  if (!r || (!yardSide && r.ownerId !== me.id))
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: 'Request' }} />
+        <Empty icon="inbox" text="This request isn't there any more." />
+      </Screen>
+    );
+
+  const horse = db.horses.find((h) => h.id === r.horseId);
+  const owner = db.users.find((u) => u.id === r.ownerId);
+  const first = owner?.name.split(' ')[0] ?? 'the owner';
+  const what = care ? careLabel(care) : (db.services.find((s) => s.id === service!.serviceId)?.name ?? 'Extra service');
+  const status = care ? (care.status === 'Sent' ? 'Waiting' : care.status) : service!.status;
+  const tone = status === 'Done' ? 'moss' : status === 'Not done' ? 'rose' : 'saddle';
+  const handler = care?.handledBy ? db.users.find((u) => u.id === care.handledBy)?.name : undefined;
+
+  const answer = (s: 'Done' | 'Not done') =>
+    mutate((d) => {
+      const x = d.careRequests.find((y) => y.id === r.id);
+      if (!x) return;
+      x.status = s;
+      x.handledBy = me.id;
+      x.handledAt = new Date().toISOString();
+      notifyRequestOutcome(d, x);
+    });
+  const setService = (s: 'Confirmed' | 'Done') =>
+    mutate((d) => {
+      const x = d.serviceRequests.find((y) => y.id === r.id);
+      if (x) x.status = s;
+    });
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: care ? 'Owner request' : 'Service request' }} />
+      <Card>
+        <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: fonts.sansBold, fontSize: 17, color: colors.ink }}>
+              {horse?.name ?? 'Horse'} · {relativeDay(r.date)}
+            </Text>
+            <Text style={{ fontFamily: fonts.sans, fontSize: 15, color: colors.ink, marginTop: 4 }}>{what}</Text>
+          </View>
+          <Pill tone={tone} label={status} />
+        </Row>
+        <Spacer h={space.md} />
+        <KeyValue label="For" value={formatDate(r.date)} />
+        {yardSide && <KeyValue label="From" value={owner?.name} />}
+        {care && <KeyValue label="Sent" value={when(care.at)} />}
+        {service?.notes && <KeyValue label="Notes" value={service.notes} />}
+        {care && care.status !== 'Sent' && (
+          <KeyValue
+            label={care.status === 'Done' ? 'Done by' : 'Marked not done by'}
+            value={[handler, when(care.handledAt)].filter(Boolean).join(' · ')}
+            last
+          />
+        )}
+
+        {yardSide && care && (
+          <Row style={{ marginTop: space.md, flexWrap: 'wrap' }}>
+            {care.status !== 'Done' && <Button small icon="check" label="Done" onPress={() => answer('Done')} />}
+            {care.status !== 'Not done' && (
+              <Button
+                small
+                variant="secondary"
+                icon="x"
+                label="Not done"
+                onPress={() => confirm(`Let ${first} know this wasn't done?`, () => answer('Not done'), 'Not done')}
+              />
+            )}
+          </Row>
+        )}
+        {yardSide && service && service.status !== 'Done' && (
+          <Row style={{ marginTop: space.md, flexWrap: 'wrap' }}>
+            {me.role === 'yard' && service.status === 'Requested' && (
+              <Button small variant="secondary" label="Confirm" onPress={() => setService('Confirmed')} />
+            )}
+            <Button small icon="check" label="Mark done" onPress={() => setService('Done')} />
+          </Row>
+        )}
+        {!yardSide && care?.status === 'Sent' && (
+          <Small style={{ marginTop: space.md }}>The yard will let you know when it's done.</Small>
+        )}
+      </Card>
+      {yardSide && (
+        <Card style={{ marginTop: space.md }}>
+          <Text style={{ fontFamily: fonts.sansBold, fontSize: 14, color: colors.ink }}>Yard note</Text>
+          <Small>Only the yard owner and staff see this.</Small>
+          <TextInput
+            value={note}
+            onChangeText={setNote}
+            onBlur={() => (r.yardNote ?? '') !== note.trim() && mutate((d) => setYardNote(d, r.id, note))}
+            placeholder="e.g. Tom doing it at 4pm"
+            placeholderTextColor={colors.faint}
+            accessibilityLabel="Yard note"
+            multiline
+            style={{
+              marginTop: space.sm,
+              minHeight: 60,
+              borderWidth: 0.5,
+              borderColor: colors.stone,
+              borderRadius: radius.md,
+              padding: 10,
+              fontFamily: fonts.sans,
+              fontSize: 14,
+              color: colors.ink,
+              backgroundColor: colors.paper,
+            }}
+          />
+        </Card>
+      )}
+      <Spacer h={space.md} />
+      {horse && (
+        <Button variant="secondary" icon="heart" label={`Open ${horse.name}`} onPress={() => router.push(`/horse/${horse.id}`)} />
+      )}
+    </Screen>
+  );
+}

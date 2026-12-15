@@ -60,6 +60,8 @@ const SIGNED_IN_ROUTES = [
   'pricing',
   'reports',
   'attention',
+  'request',
+  'requests',
   'thread/[id]',
   'invoice/[id]',
   'invoice/new',

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
+import { requestsOn } from '@/data/requests';
 import { BrandHeader, HorseCard, NoticeTicker, Stat, UpcomingList, agendaFor, greeting } from '@/components/shared';
 import { attentionFor } from '@/components/attention';
 import { Button, Card, Icon, ListItem, Pill, Row, Screen, Section, Small } from '@/components/ui';
@@ -28,6 +29,7 @@ export default function YardToday() {
   const unread = db.notifications.filter((n) => n.userId === me.id && !n.read).length;
   const attention = attentionFor(db, me.role).count;
 
+  const requestsLeft = requestsOn(db, t).filter((i) => !i.done && !i.notDone).length;
   return (
     <Screen edges={['top']}>
       <BrandHeader
@@ -50,6 +52,15 @@ export default function YardToday() {
       </Row>
 
       <Row style={{ flexWrap: 'wrap', marginBottom: space.xl }}>
+        {(on(db, 'requests') || on(db, 'services')) && (
+          <Button
+            small
+            variant={requestsLeft ? 'primary' : 'secondary'}
+            icon="check-square"
+            label={requestsLeft ? `Today's requests · ${requestsLeft} to do` : "Today's requests"}
+            onPress={() => router.push('/requests')}
+          />
+        )}
         {!staff && on(db, 'messages') && (
           <Button small icon="radio" label="Message all" onPress={() => router.push('/broadcast')} />
         )}

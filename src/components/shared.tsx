@@ -233,8 +233,7 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string;
   }
   // Requests from horse owners: the yard and staff see every horse's, owners see their own.
   const ownerName = (id: string) => db.users.find((u) => u.id === id)?.name;
-  const requestPress = (horseId: string) =>
-    opts.ownerId ? () => router.push(`/horse/${horseId}`) : () => router.push('/attention');
+  const requestPress = (id: string) => () => router.push({ pathname: '/request', params: { id } });
   for (const r of on(db, 'requests') ? db.careRequests : []) {
     if (opts.ownerId && r.ownerId !== opts.ownerId) continue;
     if (!horseOk(r.horseId)) continue;
@@ -244,11 +243,15 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string;
       sortKey: r.at,
       icon: r.status === 'Done' ? 'check-circle' : r.status === 'Not done' ? 'x-circle' : 'message-square',
       title: `${horseName(r.horseId) ?? 'Horse'} · ${careLabel(r)}`,
-      subtitle: [opts.ownerId ? undefined : `From ${ownerName(r.ownerId) ?? 'owner'}`, r.status === 'Sent' ? 'Waiting' : r.status]
+      subtitle: [
+        opts.ownerId ? undefined : `From ${ownerName(r.ownerId) ?? 'owner'}`,
+        r.status === 'Sent' ? 'Waiting' : r.status,
+        opts.ownerId ? undefined : r.yardNote && `Note: ${r.yardNote}`,
+      ]
         .filter(Boolean)
         .join(' · '),
       tone: r.status === 'Sent' ? 'saddle' : r.status === 'Done' ? 'moss' : 'rose',
-      onPress: requestPress(r.horseId),
+      onPress: requestPress(r.id),
       group: 'requests',
     });
   }
@@ -262,11 +265,16 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string;
       sortKey: '~' + r.id,
       icon: r.status === 'Done' ? 'check-circle' : 'shopping-bag',
       title: `${horseName(r.horseId) ?? 'Horse'} · ${service?.name ?? 'Extra service'}`,
-      subtitle: [opts.ownerId ? undefined : `From ${ownerName(r.ownerId) ?? 'owner'}`, r.status, r.notes]
+      subtitle: [
+        opts.ownerId ? undefined : `From ${ownerName(r.ownerId) ?? 'owner'}`,
+        r.status,
+        r.notes,
+        opts.ownerId ? undefined : r.yardNote && `Note: ${r.yardNote}`,
+      ]
         .filter(Boolean)
         .join(' · '),
       tone: r.status === 'Done' ? 'moss' : 'saddle',
-      onPress: requestPress(r.horseId),
+      onPress: requestPress(r.id),
       group: 'requests',
     });
   }
@@ -437,7 +445,16 @@ export function markedDays(items: AgendaItem[]): Record<string, string[]> {
 }
 
 /** The diary tab for both roles: calendar, the chosen day's plan, and actions. */
-export function Diary({ items, actions }: { items: AgendaItem[]; actions: React.ReactNode }) {
+export function Diary({
+  items,
+  actions,
+  onRequests,
+}: {
+  items: AgendaItem[];
+  actions: React.ReactNode;
+  /** Opens the day's request list (yard owner and staff). */
+  onRequests?: (day: string) => void;
+}) {
   const [day, setDay] = useState(today());
   const marked = useMemo(() => markedDays(items), [items]);
   const dayItems = items.filter((i) => i.date === day && !i.group);
@@ -452,7 +469,14 @@ export function Diary({ items, actions }: { items: AgendaItem[]; actions: React.
       <AgendaList items={dayItems} empty="Nothing in the diary for this day." />
       {dayRequests.length > 0 && (
         <>
-          <Eyebrow style={{ marginTop: space.lg, marginBottom: space.sm }}>{`Requests · ${dayRequests.length}`}</Eyebrow>
+          <Row style={{ marginTop: space.lg, marginBottom: space.sm, justifyContent: 'space-between' }}>
+            <Eyebrow>{`Requests · ${dayRequests.length}`}</Eyebrow>
+            {onRequests && (
+              <Pressable onPress={() => onRequests(day)} accessibilityRole="button" hitSlop={8}>
+                <Small style={{ color: colors.saddle, fontFamily: fonts.sansMedium }}>Tick off & add notes</Small>
+              </Pressable>
+            )}
+          </Row>
           <AgendaList items={dayRequests} />
         </>
       )}
