@@ -1,126 +1,106 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { Chips, Field, Icon, Row, Screen, Small, Spacer, confirm } from '@/components/ui';
+import { DayStrip } from '@/components/shared';
+import { Card, Chips, Field, Icon, Screen, Small, confirm } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
-import { addDays, formatDate, hourLabel, parseDate, today, uid } from '@/data/util';
+import { addDays, formatDate, hourLabel, today, uid } from '@/data/util';
 import { colors, fonts, radius, space } from '@/theme';
 
-/** Arena booking: one-hour slots across the yard's opening hours. */
+const KINDS = ['Hired out', 'Maintenance', 'Yard use'];
+
+/**
+ * Arena diary for the yard owner. Only the yard blocks arena time (hiring an arena out, maintenance or yard use).
+ * Lessons always take place in the lesson arena, so those hours show the lessons instead.
+ */
 export default function Booking() {
-  const params = useLocalSearchParams<{ date?: string }>();
+  const params = useLocalSearchParams<{ date?: string; arena?: string }>();
   const { db, mutate } = useStore();
   const me = useMe();
-  const isYard = me.role === 'yard';
+  const arenas = db.yard.arenas;
   const [date, setDate] = useState(params.date ?? today());
-  const [arena, setArena] = useState(db.yard.arenas[0]);
-  const myHorses = db.horses.filter((h) => h.ownerId === me.id);
-  const [horseId, setHorseId] = useState<string | undefined>(myHorses[0]?.id);
-  const [yardNote, setYardNote] = useState('Yard use');
+  const [arena, setArena] = useState(params.arena && arenas.includes(params.arena) ? params.arena : arenas[0]);
+  const [kind, setKind] = useState(KINDS[0]);
+  const [details, setDetails] = useState('');
 
-  const days = Array.from({ length: 21 }, (_, i) => addDays(today(), i));
+  if (me.role !== 'yard') return <Redirect href="/owner" />;
+
+  const isLessonArena = arena === db.yard.lessonArena;
   const hours = Array.from({ length: db.yard.arenaCloseHour - db.yard.arenaOpenHour }, (_, i) => db.yard.arenaOpenHour + i);
   const nowHour = new Date().getHours();
+  const label = `${kind}${details.trim() ? ` · ${details.trim()}` : ''}`;
+  const marked = Object.fromEntries(
+    Array.from({ length: 21 }, (_, i) => addDays(today(), i)).map((d) => [
+      d,
+      db.bookings.filter((b) => b.date === d && b.arena === arena).length,
+    ]),
+  );
 
-  const book = (hour: number) =>
+  const block = (hour: number) =>
     mutate((d) => {
-      d.bookings.push(
-        isYard
-          ? { id: uid('b'), arena, date, hour, ownerId: me.id, note: yardNote.trim() || 'Yard use' }
-          : { id: uid('b'), arena, date, hour, ownerId: me.id, horseId },
-      );
+      d.bookings.push({ id: uid('b'), arena, date, hour, ownerId: me.id, note: label });
     });
 
-  const cancel = (id: string) =>
-    mutate((d) => {
-      d.bookings = d.bookings.filter((b) => b.id !== id);
-    });
+  const unblock = (id: string, hour: number) =>
+    confirm(
+      `Free up the ${arena.toLowerCase()} at ${hourLabel(hour)}?`,
+      () =>
+        mutate((d) => {
+          d.bookings = d.bookings.filter((b) => b.id !== id);
+        }),
+      'Free up',
+    );
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Arena booking' }} />
+      <Stack.Screen options={{ title: 'Arenas' }} />
       <Screen>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: space.sm, paddingBottom: space.md }}
-        >
-          {days.map((d) => {
-            const sel = d === date;
-            const dt = parseDate(d);
-            return (
-              <Pressable
-                key={d}
-                onPress={() => setDate(d)}
-                style={{
-                  width: 54,
-                  paddingVertical: 10,
-                  alignItems: 'center',
-                  borderRadius: radius.md,
-                  backgroundColor: sel ? colors.forest : colors.paper,
-                  borderWidth: 0.5,
-                  borderColor: sel ? colors.forest : colors.stone,
-                }}
-              >
-                <Text style={{ fontFamily: fonts.sansMedium, fontSize: 11, color: sel ? colors.cream : colors.muted }}>
-                  {formatDate(d).split(' ')[0]}
-                </Text>
-                <Text style={{ fontFamily: fonts.serif, fontSize: 20, color: sel ? colors.cream : colors.ink }}>
-                  {dt.getDate()}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <Chips options={arenas} value={arena} onChange={setArena} />
+        {isLessonArena && (
+          <Card tone="moss" style={{ marginBottom: space.md }}>
+            <Small>Lessons are held here. Lesson times show below; change them in the lesson diary.</Small>
+          </Card>
+        )}
 
-        {db.yard.arenas.length > 1 && <Chips options={db.yard.arenas} value={arena} onChange={setArena} />}
-        {!isYard && myHorses.length > 1 && (
-          <Chips
-            label="Riding"
-            options={myHorses.map((h) => h.name)}
-            value={myHorses.find((h) => h.id === horseId)?.name}
-            onChange={(n) => setHorseId(myHorses.find((h) => h.name === n)?.id)}
-          />
-        )}
-        {isYard && (
-          <Field
-            label="Label for blocked slots"
-            value={yardNote}
-            onChangeText={setYardNote}
-            hint="Tap a free slot to block it, e.g. for harrowing or a lesson."
-          />
-        )}
+        <DayStrip value={date} onChange={setDate} marked={marked} markLabel="blocked" />
+
+        <Chips label="Block time as" options={KINDS} value={kind} onChange={setKind} />
+        <Field
+          label="Details (optional)"
+          value={details}
+          onChangeText={setDetails}
+          placeholder={kind === 'Hired out' ? 'e.g. Pony Club rally, hired to J. Smith' : 'e.g. Harrowing'}
+        />
 
         <Small style={{ marginBottom: space.sm }}>
-          {formatDate(date, { year: true })} ·{' '}
-          {isYard ? 'tap a booking to remove it' : 'tap a free slot to book, tap yours to cancel'}
+          {formatDate(date, { year: true })} · tap a free hour to block it, tap a blocked hour to free it up
         </Small>
 
         <View style={{ gap: 6 }}>
           {hours.map((h) => {
             const b = db.bookings.find((x) => x.date === date && x.hour === h && x.arena === arena);
-            const past = date === today() && h <= nowHour - 1;
-            const mine = b?.ownerId === me.id;
-            const who = b ? db.users.find((u) => u.id === b.ownerId) : undefined;
-            const horse = b?.horseId ? db.horses.find((x) => x.id === b.horseId) : undefined;
-            const label = !b
-              ? past
-                ? '—'
-                : 'Free'
-              : (b.note ??
-                (mine
-                  ? `You${horse ? ` · ${horse.name}` : ''}`
-                  : isYard
-                    ? `${who?.name}${horse ? ` · ${horse.name}` : ''}`
-                    : `Booked · ${who?.name.split(' ')[0]}`));
+            const lessons = isLessonArena
+              ? db.lessons
+                  .filter((l) => l.date === date && Number(l.time.slice(0, 2)) === h)
+                  .sort((a, c) => (a.time < c.time ? -1 : 1))
+              : [];
+            const past = date === today() && h < nowHour;
+            const lessonText = lessons
+              .map((l) => {
+                const who = l.booking ? db.users.find((u) => u.id === l.booking!.ownerId)?.name.split(' ')[0] : undefined;
+                return `${l.time} ${who ?? 'open'}`;
+              })
+              .join(' · ');
+            const text = b ? (b.note ?? 'Blocked') : lessons.length ? `Lessons · ${lessonText}` : past ? '—' : 'Free';
+            const hired = !!b?.note?.startsWith('Hired out');
+            const bg = b ? (hired ? colors.saddle : colors.saddleSoft) : lessons.length ? colors.moss : colors.paper;
+            const fg = hired ? colors.cream : colors.ink;
             const onPress = () => {
-              if (past) return;
-              if (!b) return book(h);
-              if (mine || isYard) confirm(`Cancel ${hourLabel(h)} booking?`, () => cancel(b.id), 'Cancel booking');
+              if (b) return unblock(b.id, h);
+              if (lessons.length) return router.push({ pathname: '/lessons', params: { date } });
+              if (!past) block(h);
             };
-            const bg = !b ? colors.paper : mine ? colors.forest : b.note ? colors.saddleSoft : colors.oat;
-            const fg = mine ? colors.cream : colors.ink;
             return (
               <Pressable
                 key={h}
@@ -134,25 +114,26 @@ export default function Booking() {
                   backgroundColor: bg,
                   borderWidth: 0.5,
                   borderColor: colors.stone,
-                  opacity: past ? 0.45 : pressed ? 0.8 : 1,
+                  opacity: past && !b && !lessons.length ? 0.45 : pressed ? 0.8 : 1,
                 })}
               >
                 <Text style={{ fontFamily: fonts.sansBold, fontSize: 14, color: fg, width: 96 }}>
                   {hourLabel(h)}–{hourLabel(h + 1)}
                 </Text>
-                <Text style={{ flex: 1, fontFamily: fonts.sans, fontSize: 14, color: b ? fg : colors.muted }}>{label}</Text>
-                {!b && !past && <Icon name="plus" size={16} color={colors.forest} />}
-                {(mine || (isYard && b)) && <Icon name="x" size={16} color={fg} />}
+                <Text style={{ flex: 1, fontFamily: fonts.sans, fontSize: 14, color: b || lessons.length ? fg : colors.muted }}>
+                  {text}
+                </Text>
+                {b && <Icon name="x" size={16} color={fg} />}
+                {!b && lessons.length > 0 && <Icon name="chevron-right" size={16} color={colors.forest} />}
+                {!b && !lessons.length && !past && <Icon name="plus" size={16} color={colors.forest} />}
               </Pressable>
             );
           })}
         </View>
-        <Spacer />
-        <Row>
-          <Small>
-            Open {hourLabel(db.yard.arenaOpenHour)}–{hourLabel(db.yard.arenaCloseHour)}. One-hour slots.
-          </Small>
-        </Row>
+        <Small style={{ marginTop: space.lg }}>
+          Open {hourLabel(db.yard.arenaOpenHour)}–{hourLabel(db.yard.arenaCloseHour)}. Horse owners can't book arenas. They see
+          blocked times in their diary.
+        </Small>
       </Screen>
     </>
   );

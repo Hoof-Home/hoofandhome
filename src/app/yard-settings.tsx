@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Card, Field, IconButton, ListItem, Row, Screen, Section } from '@/components/ui';
+import { Button, Card, Chips, Field, IconButton, ListItem, Row, Screen, Section } from '@/components/ui';
 import { useStore } from '@/data/store';
 import type { LiveryType } from '@/data/types';
 import { money, uid } from '@/data/util';
@@ -15,7 +15,15 @@ export default function YardSettings() {
   const [prices, setPrices] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(db.yard.liveryPrices).map(([k, v]) => [k, String(v)])),
   );
-  const [lesson, setLesson] = useState({ price: String(db.yard.lessonPrice), instructor: db.yard.instructor });
+  const [lesson, setLesson] = useState({
+    price: String(db.yard.lessonPrice),
+    instructor: db.yard.instructor,
+    arena: db.yard.lessonArena,
+  });
+  const arenaList = yard.arenasText
+    .split(',')
+    .map((a) => a.trim())
+    .filter(Boolean);
   const [svc, setSvc] = useState({ name: '', price: '', unit: 'each' });
 
   const saveYard = () =>
@@ -24,10 +32,7 @@ export default function YardSettings() {
         name: yard.name,
         address: yard.address,
         about: yard.about,
-        arenas: yard.arenasText
-          .split(',')
-          .map((a) => a.trim())
-          .filter(Boolean),
+        arenas: arenaList,
         arenaOpenHour: Math.min(23, Number(yard.arenaOpenHour) || 7),
         arenaCloseHour: Math.min(24, Number(yard.arenaCloseHour) || 20),
         liveryPrices: Object.fromEntries(Object.keys(d.yard.liveryPrices).map((k) => [k, Number(prices[k]) || 0])) as Record<
@@ -36,6 +41,7 @@ export default function YardSettings() {
         >,
         lessonPrice: Number(lesson.price) || 0,
         instructor: lesson.instructor.trim() || d.yard.instructor,
+        lessonArena: arenaList.includes(lesson.arena) ? lesson.arena : (arenaList[0] ?? ''),
       };
     });
 
@@ -92,6 +98,12 @@ export default function YardSettings() {
             onChangeText={(v) => setLesson({ ...lesson, price: v.replace(/[^\d.]/g, '') })}
           />
           <Field label="Instructor" value={lesson.instructor} onChangeText={(v) => setLesson({ ...lesson, instructor: v })} />
+          <Chips
+            label="Lessons are held in"
+            options={arenaList}
+            value={lesson.arena}
+            onChange={(a) => setLesson({ ...lesson, arena: a })}
+          />
           <Button label="Save yard details" onPress={saveYard} />
         </Section>
 

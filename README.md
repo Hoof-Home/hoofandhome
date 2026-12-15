@@ -20,8 +20,8 @@ Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the 
 - Keep a training and exercise log with weekly totals.
 - Book vet, farrier, physio, dentist and saddler visits.
 - Flag a horse as **under vet care**, with care instructions. The yard team sees this flag everywhere.
-- Book the arena in one-hour slots.
-- Book 30-minute lessons. Pick a day, choose any open time on the hour or half past, choose a horse and add a note. You can cancel later, and the yard is told either way.
+- See in the diary when an arena is unavailable (hired out, maintenance). Horse owners don't book arenas.
+- Book 30-minute lessons in the indoor arena. Times other people have booked show as taken. Pick a day, choose any open time on the hour or half past, choose a horse and add a note. You can cancel later, and the yard is told either way.
 - Request extra services, such as rug changes, clipping or holding for the farrier.
 - Message the yard team, and read the yard noticeboard.
 - See their account: a running statement of invoices and payments, with the balance after each.
@@ -32,10 +32,11 @@ Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the 
 - Message one owner, or several or all of them at once. Each person receives it in their own private conversation.
 - Post updates to the noticeboard (pinned or not).
 - Add yard events (competitions, clinics, socials, yard closures) to the diary, with an optional announcement to everyone.
+- Arenas (indoor, outdoor and isolation): block hours as hired out, maintenance or yard use, with details. The lesson arena shows lesson times.
 - Lesson diary: tap half-hour times to offer them as lessons, repeat a day's times weekly for the next 4 weeks, and see who has booked. Cancelling a booked lesson messages the owner.
 - Raise invoices. Livery charges come from your monthly livery prices, and requested services and booked lessons can be pulled straight in. Then send the invoice and record payments.
 - See a running tally for each owner and the total owed to the yard.
-- Settings: yard details, arenas and opening hours, monthly livery prices, lesson price and instructor, and the services price list.
+- Settings: yard details, arenas and opening hours, monthly livery prices, lesson price, instructor and lesson arena, and the services price list.
 
 ## Try it
 

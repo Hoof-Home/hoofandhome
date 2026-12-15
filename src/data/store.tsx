@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { DB_VERSION, seed, seedLessons } from './seed';
+import { DB_VERSION, SEED_ARENAS, seed, seedBookings, seedLessons } from './seed';
 import type { DB, User } from './types';
 import { today } from './util';
 
@@ -46,6 +46,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               lessonPrice: 35,
               instructor: parsed.users.find((u) => u.role === 'yard')?.name ?? '',
             };
+            parsed.version = 3;
+          }
+          // Version 3 let owners book the arena. Now only the yard blocks arena time, across three named arenas.
+          if (parsed.version === 3) {
+            parsed.yard = { ...parsed.yard, arenas: SEED_ARENAS, lessonArena: 'Indoor arena' };
+            parsed.bookings = seedBookings(today());
             parsed.version = DB_VERSION;
           }
           if (parsed.version === DB_VERSION) setDb(parsed);

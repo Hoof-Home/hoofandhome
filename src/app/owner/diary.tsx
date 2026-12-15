@@ -8,8 +8,8 @@ export default function OwnerDiary() {
   const { db } = useStore();
   const me = useMe();
   const horseIds = db.horses.filter((h) => h.ownerId === me.id).map((h) => h.id);
-  // Owners see yard events, their own horses' visits, and every arena booking (so they can see when it's busy).
-  const items = agendaFor(db, { horseIds });
+  // Owners see yard events, their own horses' visits and lessons, and times an arena is unavailable.
+  const items = agendaFor(db, { horseIds, ownerId: me.id });
   return (
     <Screen>
       <Diary
@@ -17,7 +17,6 @@ export default function OwnerDiary() {
         actions={
           <>
             <Button small icon="user-check" label="Book a lesson" onPress={() => router.push('/lessons')} />
-            <Button small variant="secondary" icon="clock" label="Book arena" onPress={() => router.push('/booking')} />
             <Button
               small
               variant="secondary"

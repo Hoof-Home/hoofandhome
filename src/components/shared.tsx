@@ -142,19 +142,38 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string 
       onPress: () => router.push(`/horse/${v.horseId}`),
     });
   }
-  for (const b of db.bookings) {
-    if (opts.ownerId && b.ownerId !== opts.ownerId) continue;
-    const who = db.users.find((u) => u.id === b.ownerId)?.name.split(' ')[0];
+  // Arena time the yard has blocked out. Back-to-back hours with the same reason show as one entry.
+  // Horse owners see these too, so they know when an arena is unavailable.
+  const blocks = [...db.bookings].sort((a, b) =>
+    a.arena + a.date + String(a.hour).padStart(2, '0') < b.arena + b.date + String(b.hour).padStart(2, '0') ? -1 : 1,
+  );
+  for (let i = 0; i < blocks.length; ) {
+    const first = blocks[i];
+    let end = first.hour + 1;
+    let j = i + 1;
+    while (
+      j < blocks.length &&
+      blocks[j].arena === first.arena &&
+      blocks[j].date === first.date &&
+      blocks[j].hour === end &&
+      blocks[j].note === first.note
+    ) {
+      end++;
+      j++;
+    }
     items.push({
-      id: `b-${b.id}`,
-      date: b.date,
-      sortKey: hourLabel(b.hour),
+      id: `b-${first.id}`,
+      date: first.date,
+      sortKey: hourLabel(first.hour),
       icon: 'clock',
-      title: `${b.arena} · ${hourLabel(b.hour)}–${hourLabel(b.hour + 1)}`,
-      subtitle: b.note ?? [who, horseName(b.horseId)].filter(Boolean).join(' with '),
+      title: `${first.arena} · ${hourLabel(first.hour)}–${hourLabel(end)}`,
+      subtitle: opts.ownerId ? `Unavailable · ${first.note ?? 'Yard use'}` : (first.note ?? 'Blocked'),
       tone: 'oat',
-      onPress: () => router.push({ pathname: '/booking', params: { date: b.date } }),
+      onPress: opts.ownerId
+        ? undefined
+        : () => router.push({ pathname: '/booking', params: { date: first.date, arena: first.arena } }),
     });
+    i = j;
   }
   for (const l of db.lessons) {
     if (!l.booking) continue;
@@ -377,11 +396,13 @@ export function DayStrip({
   onChange,
   days = 21,
   marked = {},
+  markLabel = 'free',
 }: {
   value: string;
   onChange: (d: string) => void;
   days?: number;
   marked?: Record<string, number>; // date -> count shown as a small figure
+  markLabel?: string;
 }) {
   const list = Array.from({ length: days }, (_, i) => addDays(today(), i));
   return (
@@ -414,7 +435,7 @@ export function DayStrip({
               {parseDate(d).getDate()}
             </Text>
             <Text style={{ fontFamily: fonts.sansBold, fontSize: 10, color: sel ? colors.cream : colors.saddle, height: 13 }}>
-              {n ? `${n} free` : ''}
+              {n ? `${n} ${markLabel}` : ''}
             </Text>
           </Pressable>
         );

@@ -14,7 +14,7 @@ export default function YardDiary() {
           <>
             <Button small icon="plus" label="Add event" onPress={() => router.push('/event/edit')} />
             <Button small variant="secondary" icon="user-check" label="Lessons" onPress={() => router.push('/lessons')} />
-            <Button small variant="secondary" icon="clock" label="Arena" onPress={() => router.push('/booking')} />
+            <Button small variant="secondary" icon="clock" label="Arenas" onPress={() => router.push('/booking')} />
             <Button
               small
               variant="secondary"

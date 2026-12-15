@@ -1,7 +1,25 @@
-import type { DB, Horse, Lesson } from './types';
+import type { Booking, DB, Horse, Lesson } from './types';
 import { addDays, parseDate, today } from './util';
 
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
+
+export const SEED_ARENAS = ['Indoor arena', 'Outdoor arena', 'Isolation arena'];
+
+/** Arena times the yard has blocked out: the outdoor arena hired out, and indoor maintenance. */
+export function seedBookings(t: string): Booking[] {
+  const d = (n: number) => addDays(t, n);
+  return [
+    ...[9, 10, 11, 12].map((hour) => ({
+      id: `b_hire_${hour}`,
+      arena: 'Outdoor arena',
+      date: d(4),
+      hour,
+      ownerId: 'u_yard',
+      note: 'Hired out · Pony Club rally',
+    })),
+    { id: 'b_harrow', arena: 'Indoor arena', date: d(1), hour: 8, ownerId: 'u_yard', note: 'Maintenance · harrowing' },
+  ];
+}
 
 function horse(h: Partial<Horse> & Pick<Horse, 'id' | 'ownerId' | 'name'>): Horse {
   return {
@@ -58,13 +76,15 @@ export function seed(): DB {
     yard: {
       name: 'Willowbrook Farm',
       address: 'Long Lane, Little Ashby, Oxfordshire',
-      about: 'A small, friendly livery yard with 14 stables, all-weather turnout and a 40×20 arena. Yard hours 7am–8pm.',
-      arenas: ['Arena', 'Round pen'],
+      about:
+        'A small, friendly livery yard with 14 stables, all-weather turnout, an indoor school and two outdoor arenas. Yard hours 7am–8pm.',
+      arenas: SEED_ARENAS,
       arenaOpenHour: 7,
       arenaCloseHour: 20,
       liveryPrices: { Full: 520, Part: 340, DIY: 180, Grass: 120, Retirement: 260 },
       lessonPrice: 35,
       instructor: 'Harriet Ashby',
+      lessonArena: 'Indoor arena',
     },
     users: [
       { id: 'u_yard', role: 'yard', name: 'Harriet Ashby', email: 'harriet@willowbrook.example', phone: '07700 900100' },
@@ -268,11 +288,7 @@ export function seed(): DB {
         done: true,
       },
     ],
-    bookings: [
-      { id: 'b1', arena: 'Arena', date: d(0), hour: 17, ownerId: 'u_olivia', horseId: 'h_bramble' },
-      { id: 'b2', arena: 'Arena', date: d(0), hour: 18, ownerId: 'u_sophie', horseId: 'h_duchess' },
-      { id: 'b3', arena: 'Arena', date: d(1), hour: 10, ownerId: 'u_james', note: 'Yard: arena harrowing' },
-    ],
+    bookings: seedBookings(t),
     events: [
       {
         id: 'e1',

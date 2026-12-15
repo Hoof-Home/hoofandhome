@@ -73,8 +73,23 @@ function YardLessons() {
   const booked = db.lessons.filter((l) => l.booking && upcoming(l)).sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
   const weekday = formatDate(date).split(' ')[0];
 
+  const arenaBlock = (time: string) =>
+    db.bookings.find((b) => b.arena === db.yard.lessonArena && b.date === date && b.hour === Number(time.slice(0, 2)));
+
   const toggle = (time: string) => {
     const existing = dayLessons.find((l) => l.time === time);
+    const blocked = arenaBlock(time);
+    if (!existing && blocked) {
+      confirm(
+        `The ${db.yard.lessonArena.toLowerCase()} is blocked at ${time} (${blocked.note ?? 'yard use'}). Offer a lesson anyway?`,
+        () =>
+          mutate((d) => {
+            d.lessons.push({ id: uid('ls'), date, time });
+          }),
+        'Offer lesson',
+      );
+      return;
+    }
     if (existing?.booking) {
       const who = db.users.find((u) => u.id === existing.booking!.ownerId);
       confirm(
@@ -149,7 +164,9 @@ function YardLessons() {
             <Text style={{ fontFamily: fonts.sansBold, fontSize: 14, color: colors.forest }}>
               30-minute lessons · {money(db.yard.lessonPrice)}
             </Text>
-            <Small>With {db.yard.instructor || 'the yard'} · on the hour or half past</Small>
+            <Small>
+              With {db.yard.instructor || 'the yard'} in the {db.yard.lessonArena.toLowerCase()} · on the hour or half past
+            </Small>
           </View>
           <Button small variant="secondary" label="Change" onPress={() => router.push('/yard-settings')} />
         </Row>
@@ -165,7 +182,7 @@ function YardLessons() {
           {times.map((time) => {
             const l = dayLessons.find((x) => x.time === time);
             const who = l?.booking ? db.users.find((u) => u.id === l.booking!.ownerId) : undefined;
-            const arenaBusy = db.bookings.some((b) => b.date === date && b.hour === Number(time.slice(0, 2)));
+            const arenaBusy = !!arenaBlock(time);
             const bg = l?.booking ? colors.saddle : l ? colors.forest : colors.paper;
             const fg = l ? colors.cream : colors.ink;
             return (
@@ -185,7 +202,7 @@ function YardLessons() {
               >
                 <Text style={{ fontFamily: fonts.sansBold, fontSize: 14, color: fg }}>{time}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: fonts.sans, fontSize: 11, color: l ? colors.cream : colors.faint }}>
-                  {who ? who.name.split(' ')[0] : l ? 'Open' : arenaBusy ? 'Arena booked' : 'Closed'}
+                  {who ? who.name.split(' ')[0] : l ? 'Open' : arenaBusy ? 'Arena blocked' : 'Closed'}
                 </Text>
               </Pressable>
             );
@@ -229,7 +246,7 @@ function OwnerLessons() {
   const [notes, setNotes] = useState('');
 
   const marked = Object.fromEntries(Array.from({ length: 21 }, (_, i) => addDays(today(), i)).map((d) => [d, openOn(d).length]));
-  const open = openOn(date).sort((a, b) => (a.time < b.time ? -1 : 1));
+  const offered = db.lessons.filter((l) => l.date === date && upcoming(l)).sort((a, b) => (a.time < b.time ? -1 : 1));
   const mine = db.lessons
     .filter((l) => l.booking?.ownerId === me.id && upcoming(l))
     .sort((a, b) => (a.date + a.time < b.date + b.time ? -1 : 1));
@@ -279,7 +296,9 @@ function OwnerLessons() {
         <Text style={{ fontFamily: fonts.sansBold, fontSize: 14, color: colors.forest }}>
           30-minute lessons · {money(db.yard.lessonPrice)}
         </Text>
-        <Small>With {db.yard.instructor || 'the yard'}. Added to your next invoice.</Small>
+        <Small>
+          With {db.yard.instructor || 'the yard'} in the {db.yard.lessonArena.toLowerCase()}. Added to your next invoice.
+        </Small>
       </Card>
 
       {mine.length > 0 && (
@@ -311,30 +330,50 @@ function OwnerLessons() {
           marked={marked}
         />
         <Small style={{ marginBottom: space.md }}>{formatDate(date, { year: true })}</Small>
-        {open.length === 0 ? (
-          <Empty icon="calendar" text="No lessons free this day. Days with free lessons show a count above." />
+        {offered.length === 0 ? (
+          <Empty icon="calendar" text="No lessons this day. Days with free lessons show a count above." />
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {open.map((l) => {
+            {offered.map((l) => {
               const sel = l.id === chosen;
+              const yours = l.booking?.ownerId === me.id;
+              const taken = !!l.booking;
+              const bg = sel ? colors.forest : yours ? colors.moss : taken ? colors.oat : colors.paper;
+              const fg = sel ? colors.cream : taken && !yours ? colors.faint : colors.ink;
               return (
                 <Pressable
                   key={l.id}
+                  disabled={taken}
                   onPress={() => setChosen(sel ? undefined : l.id)}
                   style={{
                     width: '31.5%',
                     paddingVertical: 12,
                     alignItems: 'center',
                     borderRadius: radius.sm,
-                    backgroundColor: sel ? colors.forest : colors.paper,
+                    backgroundColor: bg,
                     borderWidth: 1,
-                    borderColor: sel ? colors.forest : colors.stone,
+                    borderColor: sel ? colors.forest : taken ? colors.oat : colors.stone,
                   }}
                 >
-                  <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: sel ? colors.cream : colors.ink }}>
+                  <Text
+                    style={{
+                      fontFamily: fonts.sansBold,
+                      fontSize: 15,
+                      color: fg,
+                      textDecorationLine: taken && !yours ? 'line-through' : 'none',
+                    }}
+                  >
                     {l.time}
                   </Text>
-                  <Text style={{ fontFamily: fonts.sans, fontSize: 11, color: sel ? colors.cream : colors.faint }}>30 min</Text>
+                  <Text
+                    style={{
+                      fontFamily: fonts.sans,
+                      fontSize: 11,
+                      color: sel ? colors.cream : yours ? colors.forest : colors.faint,
+                    }}
+                  >
+                    {yours ? 'Your lesson' : taken ? 'Booked' : '30 min · free'}
+                  </Text>
                 </Pressable>
               );
             })}

@@ -175,6 +175,7 @@ export type Yard = {
   liveryPrices: Record<LiveryType, number>; // monthly
   lessonPrice: number; // per 30-minute lesson
   instructor: string;
+  lessonArena: string; // lessons are always held here
 };
 
 /** A 30-minute lesson slot the yard has opened, starting on the hour or half past. Booked once a horse owner takes it. */
