@@ -1,9 +1,9 @@
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import React, { useState } from 'react';
-import { Platform, Share, Text } from 'react-native';
+import { Platform, Pressable, Share, Text, View } from 'react-native';
 
 import { only } from '@/components/guards';
-import { Button, Card, Chips, Row, Screen, Section, Small, Spacer } from '@/components/ui';
+import { Button, Card, Chips, Icon, Row, Screen, Section, Small, Spacer } from '@/components/ui';
 import { useStore } from '@/data/store';
 import { BEDDINGS, FORAGES } from '@/data/types';
 import type { Horse } from '@/data/types';
@@ -16,6 +16,7 @@ type Group = { label: string; horses: Horse[]; detail: (h: Horse) => string };
 function Reports() {
   const { db } = useStore();
   const [barn, setBarn] = useState('All barns');
+  const [open, setOpen] = useState<string | undefined>();
   const horses = db.horses.filter((h) => barn === 'All barns' || horseBarn(db, h) === barn);
   const ownerName = (h: Horse) => db.users.find((u) => u.id === h.ownerId)?.name ?? '';
   const forage: Group[] = [
@@ -90,38 +91,63 @@ function Reports() {
   };
 
   // Just the number of horses on each option.
-  const renderGroups = (groups: Group[], unset: string) => {
-    const shown = groups.filter((g) => g.label !== 'Not set');
-    const notSet = groups.find((g) => g.label === 'Not set')?.horses.length ?? 0;
+  const where = (h: Horse) => [horseBarn(db, h), db.stables.find((s) => s.id === h.stableId)?.name].filter(Boolean).join(' · ');
+
+  // The number of horses on each option; tap one to list them.
+  const renderGroups = (section: string, groups: Group[]) => {
+    const shown = groups.filter((g) => g.label !== 'Not set' || g.horses.length > 0);
     return (
-      <>
-        <Card style={{ paddingVertical: 0 }}>
-          {shown.map((g, i) => (
-            <Row
-              key={g.label}
-              style={{
-                justifyContent: 'space-between',
-                paddingVertical: 14,
-                borderBottomWidth: i === shown.length - 1 ? 0 : 0.5,
-                borderBottomColor: colors.stone,
-              }}
-            >
-              <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>{g.label}</Text>
-              <Text
+      <Card style={{ paddingVertical: 0 }}>
+        {shown.map((g, i) => {
+          const key = `${section}:${g.label}`;
+          const isOpen = open === key;
+          const notSet = g.label === 'Not set';
+          return (
+            <View key={g.label} style={{ borderBottomWidth: i === shown.length - 1 ? 0 : 0.5, borderBottomColor: colors.stone }}>
+              <Pressable
+                onPress={() => setOpen(isOpen ? undefined : key)}
+                disabled={!g.horses.length}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: isOpen }}
                 accessibilityLabel={`${g.label}: ${g.horses.length}`}
-                style={{ fontFamily: fonts.serif, fontSize: 24, color: colors.forest }}
+                style={({ pressed }) => [{ paddingVertical: 14 }, pressed && { opacity: 0.6 }]}
               >
-                {g.horses.length}
-              </Text>
-            </Row>
-          ))}
-        </Card>
-        {notSet > 0 && (
-          <Small style={{ marginTop: 6 }}>
-            {notSet} {notSet === 1 ? 'horse has' : 'horses have'} no {unset} set.
-          </Small>
-        )}
-      </>
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: notSet ? colors.rose : colors.ink }}>
+                    {g.label}
+                  </Text>
+                  <Row gap={10}>
+                    <Text style={{ fontFamily: fonts.serif, fontSize: 24, color: notSet ? colors.rose : colors.forest }}>
+                      {g.horses.length}
+                    </Text>
+                    {g.horses.length > 0 && <Icon name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.faint} />}
+                  </Row>
+                </Row>
+              </Pressable>
+              {isOpen &&
+                g.horses.map((h) => (
+                  <Pressable
+                    key={h.id}
+                    onPress={() => router.push(`/horse/${h.id}`)}
+                    style={({ pressed }) => [
+                      { paddingVertical: 10, paddingLeft: space.md, borderTopWidth: 0.5, borderTopColor: colors.stone },
+                      pressed && { opacity: 0.6 },
+                    ]}
+                  >
+                    <Row style={{ justifyContent: 'space-between' }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink }}>{h.name}</Text>
+                        <Small>{[where(h), ownerName(h), g.detail(h)].filter(Boolean).join(' · ')}</Small>
+                      </View>
+                      <Icon name="chevron-right" size={16} color={colors.faint} />
+                    </Row>
+                  </Pressable>
+                ))}
+              {isOpen && <Spacer h={space.sm} />}
+            </View>
+          );
+        })}
+      </Card>
     );
   };
 
@@ -130,16 +156,17 @@ function Reports() {
       <Stack.Screen options={{ title: 'Usage reports' }} />
       <Screen>
         <Small style={{ marginBottom: space.md }}>
-          How many horses are on each, from their feeding and bedding details. Use it to plan hay, haylage and bedding orders.
+          How many horses are on each, from their feeding and bedding details. Tap one to see the horses. Use it to plan hay,
+          haylage and bedding orders.
         </Small>
         <Chips label="Barn" options={['All barns', ...barnsOf(db)]} value={barn} onChange={setBarn} />
         <Section title="Hay & haylage">
-          {renderGroups(forage, 'hay or haylage')}
+          {renderGroups('forage', forage)}
           {both > 0 && (
             <Small style={{ marginTop: 6 }}>{both === 1 ? '1 horse is' : `${both} horses are`} on both hay and haylage.</Small>
           )}
         </Section>
-        <Section title="Bedding">{renderGroups(bedding, 'bedding')}</Section>
+        <Section title="Bedding">{renderGroups('bedding', bedding)}</Section>
         <Button variant="secondary" icon="download" label="Export as spreadsheet (CSV)" onPress={exportCsv} />
         <Spacer h={space.xl} />
       </Screen>

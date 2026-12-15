@@ -48,7 +48,7 @@ Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the 
 - See a running tally for each owner and the total owed to the yard.
 - Opening lesson times notifies every horse owner (times added in one go are sent as one notification).
 - Yard settings has tabs: About, Livery Types, Barns, Turnout (fields), Lessons and Services.
-- Usage reports: the number of horses on hay, haylage, straw, shavings and other bedding, filtered by barn, with a CSV export for ordering.
+- Usage reports: the number of horses on hay, haylage, straw, shavings and other bedding, filtered by barn. Tap a count to list those horses; tap a horse to open it. CSV export for ordering.
 - Users: the yard owner adds people and sets each one's access (Horse owner or Staff) from the Users tab in settings. Horse owners only ever see and edit their own horses and invoices.
 - Barns: type the number of stables in each barn and they're numbered for you; pick each horse's stable from a drop-down.
 - Pay now: owners pay an invoice by card (the yard's own payment link, or a demo card payment) or by bank transfer using the yard's details, then tap "I've sent the payment" so the yard is told and can confirm it.
