@@ -9,6 +9,7 @@ import { hasVaccineRemindersDue, upcomingVaccineReminders, vaccineReminders } fr
 import { useStore } from '@/data/store';
 import type { AppNotification } from '@/data/types';
 import { colors, fonts, radius, space } from '@/theme';
+import { on } from '@/data/features';
 
 const native = Platform.OS !== 'web';
 
@@ -48,7 +49,7 @@ export function NotificationHost() {
   useEffect(() => {
     if (!ready) return;
     const sweep = () => {
-      if (hasVaccineRemindersDue(dbRef.current)) mutate((d) => void vaccineReminders(d));
+      if (on(dbRef.current, 'vaccineReminders') && hasVaccineRemindersDue(dbRef.current)) mutate((d) => void vaccineReminders(d));
     };
     sweep();
     const id = setInterval(sweep, 60 * 60 * 1000);
@@ -91,6 +92,7 @@ export function NotificationHost() {
     (async () => {
       if (!(await canNotify())) return;
       await Notifications.cancelAllScheduledNotificationsAsync();
+      if (!on(dbRef.current, 'vaccineReminders')) return;
       for (const r of upcomingVaccineReminders(dbRef.current, me.id).slice(0, 60)) {
         await Notifications.scheduleNotificationAsync({
           content: { title: r.title, body: r.body, data: { href: r.href } },
@@ -98,7 +100,7 @@ export function NotificationHost() {
         });
       }
     })();
-  }, [ready, me, vaccKey]);
+  }, [ready, me, vaccKey, db.yard.features]);
 
   useEffect(() => {
     if (!native) return;

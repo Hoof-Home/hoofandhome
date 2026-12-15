@@ -71,4 +71,4 @@ function Broadcast() {
   );
 }
 
-export default only(['yard'], Broadcast);
+export default only(['yard'], Broadcast, 'messages');

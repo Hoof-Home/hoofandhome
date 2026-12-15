@@ -25,8 +25,10 @@ import { pickImage } from '@/data/images';
 import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
 import type { DocKind } from '@/data/types';
-import { addDays, ageFrom, formatDate, relativeDay, today } from '@/data/util';
+import { addDays, ageFrom, formatDate, horseBarn, relativeDay, today } from '@/data/util';
 import { colors, fonts, radius, space } from '@/theme';
+import { on } from '@/data/features';
+import { MoveHorse } from '@/components/MoveHorse';
 
 const DOC_LABEL: Record<DocKind, string> = {
   passport: 'Passport',
@@ -40,6 +42,7 @@ export default function HorseProfile() {
   const { db, mutate } = useStore();
   const me = useMe();
   const [viewing, setViewing] = useState<string | undefined>();
+  const [moving, setMoving] = useState(false);
   const horse = db.horses.find((h) => h.id === id);
 
   if (!horse) {
@@ -126,10 +129,18 @@ export default function HorseProfile() {
           </Small>
           <Row style={{ marginTop: space.md, flexWrap: 'wrap', justifyContent: 'center' }} gap={6}>
             <Pill tone="moss" label={`${horse.livery} livery`} />
-            {stable && <Pill label={stable.name} />}
+            {(stable || horseBarn(db, horse)) && (
+              <Pill label={stable ? `${stable.block} · ${stable.name}` : horseBarn(db, horse)!} />
+            )}
             {horse.underVetCare && <Pill tone="rose" icon="plus-circle" label="Under vet care" />}
           </Row>
+          {me.role === 'yard' && (
+            <View style={{ marginTop: space.md }}>
+              <Button small variant="secondary" icon="move" label="Move barn / stable" onPress={() => setMoving(true)} />
+            </View>
+          )}
         </View>
+        {moving && <MoveHorse horseId={horse.id} onClose={() => setMoving(false)} />}
 
         {/* Vet care */}
         {horse.underVetCare ? (
@@ -177,6 +188,7 @@ export default function HorseProfile() {
         <Section title="At the yard">
           <Card style={{ paddingVertical: 4 }}>
             <KeyValue label="Livery" value={horse.livery} />
+            <KeyValue label="Barn" value={horseBarn(db, horse)} />
             <KeyValue label="Stable" value={stable?.name} />
             <KeyValue
               label="Turnout field"
@@ -190,7 +202,10 @@ export default function HorseProfile() {
           <Card style={{ paddingVertical: 4 }}>
             <KeyValue label="Morning" value={horse.feeding.am} />
             <KeyValue label="Evening" value={horse.feeding.pm} />
-            <KeyValue label="Hay / haylage" value={horse.feeding.hay} />
+            <KeyValue
+              label={horse.feeding.forage ?? 'Hay / haylage'}
+              value={horse.feeding.hay || (horse.feeding.forage ? 'Yes' : '')}
+            />
             <KeyValue label="Supplements" value={horse.feeding.supplements} />
             <KeyValue label="Notes" value={horse.feeding.notes} last />
           </Card>
@@ -360,7 +375,7 @@ export default function HorseProfile() {
               />
               <ListItem last title="Emergency contact" subtitle={owner.emergencyContact || 'Not given'} />
             </Card>
-            {!staff && (
+            {!staff && on(db, 'messages') && (
               <>
                 <Spacer h={space.sm} />
                 <Button

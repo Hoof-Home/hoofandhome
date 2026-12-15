@@ -1,4 +1,4 @@
-import type { DB, Invoice, Role } from './types';
+import type { DB, Horse, Invoice, Role, Service } from './types';
 
 export function uid(prefix = 'id'): string {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -98,6 +98,27 @@ export function isYardSide(role: Role): boolean {
 /** Where each role lands after signing in. */
 export function homeFor(role: Role): '/yard' | '/owner' {
   return isYardSide(role) ? '/yard' : '/owner';
+}
+
+/** The yard's barns, in order, plus any stable block not yet listed. */
+export function barnsOf(db: DB): string[] {
+  const listed = db.yard.barns ?? [];
+  return [...listed, ...new Set(db.stables.map((s) => s.block).filter((b) => !listed.includes(b)))];
+}
+
+/** A horse's barn: the one it's set to, or else the barn its stable is in. */
+export function horseBarn(db: DB, h: Horse): string | undefined {
+  return h.barn ?? db.stables.find((s) => s.id === h.stableId)?.block;
+}
+
+/** Price list items grouped by category, in a steady order. */
+export function priceGroups(items: Service[]): [string, Service[]][] {
+  const groups = new Map<string, Service[]>();
+  for (const s of items) {
+    const c = s.category || 'Extras';
+    groups.set(c, [...(groups.get(c) ?? []), s]);
+  }
+  return [...groups.entries()];
 }
 
 export function hourLabel(h: number): string {

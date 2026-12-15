@@ -28,4 +28,4 @@ function ThreadScreen() {
   );
 }
 
-export default only(['yard', 'owner'], ThreadScreen);
+export default only(['yard', 'owner'], ThreadScreen, 'messages');

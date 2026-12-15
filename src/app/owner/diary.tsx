@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Diary, agendaFor } from '@/components/shared';
 import { Button, Screen } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
+import { on } from '@/data/features';
 
 export default function OwnerDiary() {
   const { db } = useStore();
@@ -16,7 +17,9 @@ export default function OwnerDiary() {
         items={items}
         actions={
           <>
-            <Button small icon="user-check" label="Book a lesson" onPress={() => router.push('/lessons')} />
+            {on(db, 'lessons') && (
+              <Button small icon="user-check" label="Book a lesson" onPress={() => router.push('/lessons')} />
+            )}
             <Button
               small
               variant="secondary"

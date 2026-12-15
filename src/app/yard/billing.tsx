@@ -127,4 +127,4 @@ function Billing() {
   );
 }
 
-export default only(['yard'], Billing);
+export default only(['yard'], Billing, 'billing');

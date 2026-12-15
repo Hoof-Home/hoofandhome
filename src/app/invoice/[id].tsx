@@ -198,4 +198,4 @@ function InvoiceDetail() {
   );
 }
 
-export default only(['yard', 'owner'], InvoiceDetail);
+export default only(['yard', 'owner'], InvoiceDetail, 'billing');

@@ -102,4 +102,4 @@ function CareRequestScreen() {
   );
 }
 
-export default only(['owner'], CareRequestScreen);
+export default only(['owner'], CareRequestScreen, 'requests');

@@ -422,4 +422,4 @@ function OwnerLessons() {
   );
 }
 
-export default only(['yard', 'owner'], Lessons);
+export default only(['yard', 'owner'], Lessons, 'lessons');

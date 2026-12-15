@@ -1,24 +1,26 @@
 import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { DB, Horse } from '@/data/types';
 import {
-  MONTHS_LONG,
   addDays,
   formatDate,
+  horseBarn,
   hourLabel,
-  lessonLabel,
   ledger,
+  lessonLabel,
   money,
+  MONTHS_LONG,
   parseDate,
   relativeDay,
-  toISODate,
   today,
+  toISODate,
 } from '@/data/util';
 import { colors, fonts, radius, space } from '@/theme';
 
 import { Body, Card, Empty, Eyebrow, Heading, HorseAvatar, Icon, IconName, ListItem, Pill, Row, Small, Title } from './ui';
+import { on } from '@/data/features';
 
 /* ---------- Brand header for the home tabs ---------- */
 
@@ -105,7 +107,7 @@ export function HorseCard({ horse, db, showOwner }: { horse: Horse; db: DB; show
       <Row style={{ marginTop: space.md, flexWrap: 'wrap' }} gap={6}>
         {horse.underVetCare && <Pill tone="rose" icon="plus-circle" label="Under vet care" />}
         <Pill tone="moss" label={`${horse.livery} livery`} />
-        {stable && <Pill label={stable.name} />}
+        {(stable || horseBarn(db, horse)) && <Pill label={stable ? `${stable.block} · ${stable.name}` : horseBarn(db, horse)!} />}
         {nextVisit && <Pill tone="saddle" label={`${nextVisit.kind} · ${relativeDay(nextVisit.date)}`} />}
       </Row>
     </Card>
@@ -153,7 +155,7 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string;
   const horseName = (id?: string) => db.horses.find((h) => h.id === id)?.name;
   const items: AgendaItem[] = [];
 
-  for (const e of db.events) {
+  for (const e of on(db, 'events') ? db.events : []) {
     items.push({
       id: `e-${e.id}`,
       date: e.date,
@@ -180,7 +182,7 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string;
   }
   // Arena time the yard has blocked out. Back-to-back hours with the same reason show as one entry.
   // Horse owners see these too, so they know when an arena is unavailable.
-  const blocks = [...db.bookings].sort((a, b) =>
+  const blocks = [...(on(db, 'arenas') ? db.bookings : [])].sort((a, b) =>
     a.arena + a.date + String(a.hour).padStart(2, '0') < b.arena + b.date + String(b.hour).padStart(2, '0') ? -1 : 1,
   );
   for (let i = 0; i < blocks.length; ) {
@@ -211,7 +213,7 @@ export function agendaFor(db: DB, opts: { horseIds?: string[]; ownerId?: string;
     });
     i = j;
   }
-  for (const l of db.lessons) {
+  for (const l of on(db, 'lessons') ? db.lessons : []) {
     if (!l.booking) continue;
     if (opts.ownerId && l.booking.ownerId !== opts.ownerId) continue;
     const who = db.users.find((u) => u.id === l.booking!.ownerId)?.name.split(' ')[0];
@@ -560,6 +562,53 @@ export function Stat({
     >
       <Text style={{ fontFamily: fonts.serif, fontSize: 30, color: alert ? colors.rose : colors.forest }}>{value}</Text>
       <Small>{label}</Small>
+    </Pressable>
+  );
+}
+
+/* ---------- Noticeboard ticker ---------- */
+
+/** A slim strip at the top of Today that cycles through the latest notices. Tap to open the noticeboard. */
+export function NoticeTicker({ db }: { db: DB }) {
+  const items = [...db.updates]
+    .sort((a, b) => (a.pinned !== b.pinned ? (a.pinned ? -1 : 1) : a.date < b.date ? 1 : -1))
+    .slice(0, 5);
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (items.length < 2) return;
+    const id = setInterval(() => setI((n) => (n + 1) % items.length), 4500);
+    return () => clearInterval(id);
+  }, [items.length]);
+  if (!items.length) return null;
+  const u = items[i % items.length];
+  return (
+    <Pressable
+      onPress={() => router.push('/noticeboard')}
+      accessibilityRole="link"
+      accessibilityLabel={`Noticeboard: ${u.title}. Open the noticeboard`}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+        paddingVertical: 8,
+        paddingHorizontal: space.md,
+        marginBottom: space.lg,
+        borderRadius: 999,
+        backgroundColor: colors.saddleSoft,
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      <Icon name={u.pinned ? 'bookmark' : 'clipboard'} size={14} color={colors.saddle} />
+      <Text style={{ fontFamily: fonts.sansBold, fontSize: 10, letterSpacing: 1.4, color: colors.saddle }}>NOTICE</Text>
+      <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.sansMedium, fontSize: 13, color: colors.ink }}>
+        {u.title}
+      </Text>
+      {items.length > 1 && (
+        <Text style={{ fontFamily: fonts.sans, fontSize: 11, color: colors.muted }}>
+          {(i % items.length) + 1}/{items.length}
+        </Text>
+      )}
+      <Icon name="chevron-right" size={14} color={colors.saddle} />
     </Pressable>
   );
 }

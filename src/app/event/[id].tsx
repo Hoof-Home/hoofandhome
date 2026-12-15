@@ -5,6 +5,7 @@ import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
 import { formatDate, relativeDay } from '@/data/util';
 import { colors, space } from '@/theme';
+import { on } from '@/data/features';
 
 export default function EventDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -68,7 +69,7 @@ export default function EventDetail() {
               }
             />
           </>
-        ) : (
+        ) : !on(db, 'messages') ? null : (
           <Button
             variant="secondary"
             icon="message-circle"

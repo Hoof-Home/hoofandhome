@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Body, Button, Card, Chips, DateField, Field, ListItem, Screen, Section } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
-import { money, today, uid } from '@/data/util';
+import { money, priceGroups, today, uid } from '@/data/util';
 import { colors } from '@/theme';
 import { only } from '@/components/guards';
 
@@ -65,24 +65,26 @@ function ServiceRequest() {
             onChange={(n) => setHorseId(horses.find((h) => h.name === n)?.id)}
           />
         )}
-        <Section title="Choose a service">
-          <Card style={{ paddingVertical: 0 }}>
-            {db.services.map((s, i) => (
-              <ListItem
-                key={s.id}
-                last={i === db.services.length - 1}
-                title={s.name}
-                subtitle={`${money(s.price)} ${s.unit}`}
-                onPress={() => setServiceId(s.id)}
-                right={
-                  <Body style={{ color: serviceId === s.id ? colors.forest : colors.faint, fontSize: 18 }}>
-                    {serviceId === s.id ? '●' : '○'}
-                  </Body>
-                }
-              />
-            ))}
-          </Card>
-        </Section>
+        {priceGroups(db.services.filter((s) => s.requestable !== false)).map(([cat, items]) => (
+          <Section key={cat} title={cat}>
+            <Card style={{ paddingVertical: 0 }}>
+              {items.map((s, i) => (
+                <ListItem
+                  key={s.id}
+                  last={i === items.length - 1}
+                  title={s.name}
+                  subtitle={`${money(s.price)} ${s.unit}`}
+                  onPress={() => setServiceId(s.id)}
+                  right={
+                    <Body style={{ color: serviceId === s.id ? colors.forest : colors.faint, fontSize: 18 }}>
+                      {serviceId === s.id ? '●' : '○'}
+                    </Body>
+                  }
+                />
+              ))}
+            </Card>
+          </Section>
+        ))}
         <DateField label="When" value={date} onChange={setDate} />
         <Field
           label="Notes for the yard"
@@ -97,4 +99,4 @@ function ServiceRequest() {
   );
 }
 
-export default only(['owner'], ServiceRequest);
+export default only(['owner'], ServiceRequest, 'services');

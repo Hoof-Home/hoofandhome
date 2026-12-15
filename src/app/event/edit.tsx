@@ -89,4 +89,4 @@ function EditEvent() {
   );
 }
 
-export default only(['yard'], EditEvent);
+export default only(['yard'], EditEvent, 'events');

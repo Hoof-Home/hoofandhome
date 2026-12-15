@@ -1,6 +1,7 @@
 import { RoleTabs } from '@/components/RoleTabs';
 import { useStore } from '@/data/store';
 import { unreadCount } from '@/data/util';
+import { on } from '@/data/features';
 
 export default function YardLayout() {
   const { db, me } = useStore();
@@ -16,8 +17,8 @@ export default function YardLayout() {
         { name: 'index', title: 'Today', icon: 'sun', headerShown: false },
         { name: 'yard', title: 'Yard', icon: 'grid' },
         { name: 'diary', title: 'Diary', icon: 'calendar' },
-        { name: 'messages', title: 'Messages', icon: 'message-circle', badge: unread, hidden: staff },
-        { name: 'billing', title: 'Billing', icon: 'credit-card', hidden: staff },
+        { name: 'messages', title: 'Messages', icon: 'message-circle', badge: unread, hidden: staff || !on(db, 'messages') },
+        { name: 'billing', title: 'Billing', icon: 'credit-card', hidden: staff || !on(db, 'billing') },
       ]}
     />
   );

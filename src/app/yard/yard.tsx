@@ -17,10 +17,13 @@ import {
   Section,
   Small,
   Toggle,
+  Select,
 } from '@/components/ui';
 import { useStore } from '@/data/store';
-import { balance, money, uid } from '@/data/util';
+import { balance, barnsOf, money, uid } from '@/data/util';
 import { colors, fonts, radius, space } from '@/theme';
+import { on } from '@/data/features';
+import { MoveHorse } from '@/components/MoveHorse';
 
 type View_ = 'Stables' | 'Turnout' | 'Liveries';
 
@@ -42,79 +45,110 @@ export default function YardScreen() {
 }
 
 function Stables() {
-  const { db, mutate } = useStore();
+  const { db, me, mutate } = useStore();
+  // Only the yard owner moves horses; staff can look.
+  const canMove = me?.role === 'yard';
+  const [moving, setMoving] = useState<string | undefined>();
+  const blocks = barnsOf(db);
   const [name, setName] = useState('');
-  const blocks = Array.from(new Set(db.stables.map((s) => s.block)));
+  const [newBarn, setNewBarn] = useState<string | undefined>(blocks[0]);
   const empty = db.stables.filter((s) => !db.horses.some((h) => h.stableId === s.id)).length;
-  const unstabled = db.horses.filter((h) => !h.stableId);
+  const unstabled = db.horses.filter((h) => !h.stableId && !h.barn);
   return (
     <>
       <Small style={{ marginBottom: space.md }}>
-        {db.stables.length} stables · {empty} empty. Tap a horse to open their profile; assign stables from the horse's edit
-        screen.
+        {blocks.length} barns · {db.stables.length} stables · {empty} empty. Tap a horse to open their profile, or the arrows to
+        move it; choose a horse's barn and stable from its edit screen. Add or remove barns in Yard settings.
       </Small>
-      {blocks.map((b) => (
-        <Section key={b} title={b}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {db.stables
-              .filter((s) => s.block === b)
-              .map((s) => {
-                const h = db.horses.find((x) => x.stableId === s.id);
-                return (
-                  <Pressable
-                    key={s.id}
-                    onPress={() => h && router.push(`/horse/${h.id}`)}
-                    style={{
-                      width: '48%',
-                      minHeight: 92,
-                      padding: space.md,
-                      borderRadius: radius.md,
-                      borderWidth: h ? 0.5 : 1,
-                      borderStyle: h ? 'solid' : 'dashed',
-                      borderColor: h?.underVetCare ? colors.rose : colors.stone,
-                      backgroundColor: h ? (h.underVetCare ? colors.roseSoft : colors.paper) : 'transparent',
-                    }}
-                  >
-                    <Text style={{ fontFamily: fonts.sansBold, fontSize: 11, letterSpacing: 1.6, color: colors.saddle }}>
-                      {s.name.toUpperCase()}
-                    </Text>
-                    {h ? (
-                      <Row style={{ marginTop: space.sm }}>
-                        <HorseAvatar name={h.name} colour={h.colour} photo={h.photo} size={34} />
-                        <View style={{ flex: 1 }}>
-                          <Text style={{ fontFamily: fonts.serif, fontSize: 18, color: colors.ink }}>{h.name}</Text>
-                          <Small>
-                            {h.livery}
-                            {h.underVetCare ? ' · vet care' : ''}
-                          </Small>
-                        </View>
+      {blocks.map((b) => {
+        const loose = db.horses.filter((h) => !h.stableId && h.barn === b);
+        return (
+          <Section key={b} title={b}>
+            {!db.stables.some((s) => s.block === b) && !loose.length && <Small>No stables or horses in this barn yet.</Small>}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {db.stables
+                .filter((s) => s.block === b)
+                .map((s) => {
+                  const h = db.horses.find((x) => x.stableId === s.id);
+                  return (
+                    <Pressable
+                      key={s.id}
+                      onPress={() => h && router.push(`/horse/${h.id}`)}
+                      style={{
+                        width: '48%',
+                        minHeight: 92,
+                        padding: space.md,
+                        borderRadius: radius.md,
+                        borderWidth: h ? 0.5 : 1,
+                        borderStyle: h ? 'solid' : 'dashed',
+                        borderColor: h?.underVetCare ? colors.rose : colors.stone,
+                        backgroundColor: h ? (h.underVetCare ? colors.roseSoft : colors.paper) : 'transparent',
+                      }}
+                    >
+                      <Row style={{ justifyContent: 'space-between' }}>
+                        <Text style={{ fontFamily: fonts.sansBold, fontSize: 11, letterSpacing: 1.6, color: colors.saddle }}>
+                          {s.name.toUpperCase()}
+                        </Text>
+                        {h && canMove && (
+                          <Pressable onPress={() => setMoving(h.id)} hitSlop={10} accessibilityLabel={`Move ${h.name}`}>
+                            <Icon name="move" size={14} color={colors.forestSoft} />
+                          </Pressable>
+                        )}
                       </Row>
-                    ) : (
-                      <Small style={{ marginTop: space.sm }}>Empty</Small>
-                    )}
-                  </Pressable>
-                );
-              })}
-          </View>
-        </Section>
-      ))}
+                      {h ? (
+                        <Row style={{ marginTop: space.sm }}>
+                          <HorseAvatar name={h.name} colour={h.colour} photo={h.photo} size={34} />
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontFamily: fonts.serif, fontSize: 18, color: colors.ink }}>{h.name}</Text>
+                            <Small>
+                              {h.livery}
+                              {h.underVetCare ? ' · vet care' : ''}
+                            </Small>
+                          </View>
+                        </Row>
+                      ) : (
+                        <Small style={{ marginTop: space.sm }}>Empty</Small>
+                      )}
+                    </Pressable>
+                  );
+                })}
+            </View>
+            {loose.length > 0 && (
+              <Card style={{ paddingVertical: 0, marginTop: space.sm }}>
+                {loose.map((h, i) => (
+                  <ListItem
+                    key={h.id}
+                    last={i === loose.length - 1}
+                    title={h.name}
+                    subtitle={`In ${b} · no stable yet${canMove ? ' · tap to move' : ''}`}
+                    left={<HorseAvatar name={h.name} colour={h.colour} photo={h.photo} size={34} />}
+                    onPress={() => (canMove ? setMoving(h.id) : router.push(`/horse/${h.id}`))}
+                  />
+                ))}
+              </Card>
+            )}
+          </Section>
+        );
+      })}
       {unstabled.length > 0 && (
-        <Section title="Not stabled">
+        <Section title="No barn yet">
           <Card style={{ paddingVertical: 0 }}>
             {unstabled.map((h, i) => (
               <ListItem
                 key={h.id}
                 last={i === unstabled.length - 1}
                 title={h.name}
-                subtitle={`${h.livery} livery · tap to assign a stable`}
+                subtitle={`${h.livery} livery${canMove ? ' · tap to choose a barn and stable' : ''}`}
                 left={<HorseAvatar name={h.name} colour={h.colour} size={34} />}
-                onPress={() => router.push(`/horse/edit?id=${h.id}`)}
+                onPress={() => (canMove ? setMoving(h.id) : router.push(`/horse/${h.id}`))}
               />
             ))}
           </Card>
         </Section>
       )}
+      <MoveHorse horseId={moving} onClose={() => setMoving(undefined)} />
       <Section title="Add a stable">
+        {blocks.length > 0 && <Select label="Barn" options={blocks} value={newBarn} onChange={setNewBarn} />}
         <Row>
           <View style={{ flex: 1 }}>
             <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Stable 6" />
@@ -126,7 +160,7 @@ function Stables() {
             disabled={!name.trim()}
             onPress={() => {
               mutate((d) => {
-                d.stables.push({ id: uid('s'), name: name.trim(), block: blocks[0] ?? 'Main yard' });
+                d.stables.push({ id: uid('s'), name: name.trim(), block: newBarn ?? blocks[0] ?? 'Main yard' });
               });
               setName('');
             }}
@@ -231,7 +265,7 @@ function Liveries() {
                 <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>{o.name}</Text>
                 <Small>{horses.map((h) => h.name).join(', ') || 'No horses'}</Small>
               </View>
-              {staff ? (
+              {staff || !on(db, 'billing') ? (
                 <Small>{o.phone}</Small>
               ) : bal > 0.005 ? (
                 <Pill tone="saddle" label={`${money(bal)} due`} />

@@ -6,8 +6,10 @@ import { Body, Button, Card, Pill, Row, Screen, Section, Small, Spacer } from '@
 import { useMe, useStore } from '@/data/store';
 import { balance, formatDate, invoiceOutstanding, money } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
+import { only } from '@/components/guards';
+import { on } from '@/data/features';
 
-export default function OwnerAccount() {
+function OwnerAccount() {
   const { db } = useStore();
   const me = useMe();
   const open = db.invoices
@@ -40,32 +42,36 @@ export default function OwnerAccount() {
         <LedgerList db={db} ownerId={me.id} />
       </Section>
 
-      <Section title="Services you've requested" action={{ label: 'Request', onPress: () => router.push('/service-request') }}>
-        {requests.length === 0 ? (
-          <Body muted>Ask the yard for extras like rug changes, clipping or holding for the farrier.</Body>
-        ) : (
-          requests.map((r) => {
-            const s = db.services.find((x) => x.id === r.serviceId);
-            const h = db.horses.find((x) => x.id === r.horseId);
-            return (
-              <Card key={r.id} style={{ marginBottom: space.sm }}>
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink, flex: 1 }}>
-                    {s?.name} · {h?.name}
-                  </Text>
-                  <Pill tone={r.status === 'Requested' ? 'saddle' : 'moss'} label={r.status} />
-                </Row>
-                <Small>
-                  {formatDate(r.date)} · {s ? `${money(s.price)} ${s.unit}` : ''}
-                  {r.notes ? ` · ${r.notes}` : ''}
-                </Small>
-              </Card>
-            );
-          })
-        )}
-      </Section>
+      {on(db, 'services') && (
+        <Section title="Services you've requested" action={{ label: 'Request', onPress: () => router.push('/service-request') }}>
+          {requests.length === 0 ? (
+            <Body muted>Ask the yard for extras like rug changes, clipping or holding for the farrier.</Body>
+          ) : (
+            requests.map((r) => {
+              const s = db.services.find((x) => x.id === r.serviceId);
+              const h = db.horses.find((x) => x.id === r.horseId);
+              return (
+                <Card key={r.id} style={{ marginBottom: space.sm }}>
+                  <Row style={{ justifyContent: 'space-between' }}>
+                    <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15, color: colors.ink, flex: 1 }}>
+                      {s?.name} · {h?.name}
+                    </Text>
+                    <Pill tone={r.status === 'Requested' ? 'saddle' : 'moss'} label={r.status} />
+                  </Row>
+                  <Small>
+                    {formatDate(r.date)} · {s ? `${money(s.price)} ${s.unit}` : ''}
+                    {r.notes ? ` · ${r.notes}` : ''}
+                  </Small>
+                </Card>
+              );
+            })
+          )}
+        </Section>
+      )}
 
       <Button variant="secondary" icon="user" label="My profile" onPress={() => router.push('/profile')} />
     </Screen>
   );
 }
+
+export default only(['owner'], OwnerAccount, 'billing');

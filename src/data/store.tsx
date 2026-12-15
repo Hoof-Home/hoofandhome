@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { DB_VERSION, SEED_ARENAS, STAFF_USER, seed, seedBookings, seedLessons } from './seed';
+import { DB_VERSION, DEFAULT_PRICE_ITEMS, SEED_ARENAS, STAFF_USER, seed, seedBookings, seedLessons } from './seed';
 import type { DB, User } from './types';
 import { today } from './util';
 
@@ -59,9 +59,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             parsed.notifications = [];
             parsed.careRequests = [];
             if (!parsed.users.some((u) => u.role === 'staff')) parsed.users.splice(1, 0, STAFF_USER);
+            // The price list gained categories and the basic clipping and grooming items.
+            for (const s of parsed.services) s.category ??= 'Extras';
+            for (const item of DEFAULT_PRICE_ITEMS) {
+              if (!parsed.services.some((s) => s.name.toLowerCase() === item.name.toLowerCase())) {
+                parsed.services.push({ ...item, id: parsed.services.some((s) => s.id === item.id) ? `${item.id}_2` : item.id });
+              }
+            }
             parsed.version = DB_VERSION;
           }
-          if (parsed.version === DB_VERSION) setDb(parsed);
+          if (parsed.version === DB_VERSION) {
+            // Barns came after version 5: older saves get one barn per existing stable block.
+            if (!parsed.yard.barns) parsed.yard.barns = [...new Set(parsed.stables.map((s) => s.block))];
+            setDb(parsed);
+          }
         }
         if (me) setMeId(me);
       } catch {

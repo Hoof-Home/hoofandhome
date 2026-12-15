@@ -68,12 +68,13 @@ export type Horse = {
   passportNumber?: string;
   photo?: string;
   livery: LiveryType;
+  barn?: string; // which barn the horse lives in
   stableId?: string;
   paddockId?: string;
   turnout: string; // e.g. "AM turnout, in overnight"
   underVetCare: boolean;
   vetCareNote?: string;
-  feeding: { am: string; pm: string; hay: string; supplements: string; notes: string };
+  feeding: { am: string; pm: string; forage?: 'Hay' | 'Haylage'; hay: string; supplements: string; notes: string };
   tack: { saddle: string; bridle: string; bit: string; rugs: string; boots: string; notes: string };
   quirks: string;
   documents: HorseDoc[];
@@ -81,7 +82,7 @@ export type Horse = {
   training: TrainingEntry[];
 };
 
-export type Stable = { id: string; name: string; block: string };
+export type Stable = { id: string; name: string; block: string }; // block: the barn it's in
 
 export type Paddock = { id: string; name: string; notes: string; resting: boolean };
 
@@ -131,7 +132,15 @@ export type Thread = {
   lastReadByYard: string;
 };
 
-export type Service = { id: string; name: string; price: number; unit: string };
+/** An item on the yard's price list. Used on invoices; owners can ask for it if requestable. */
+export type Service = {
+  id: string;
+  name: string;
+  price: number;
+  unit: string;
+  category?: string; // e.g. Clipping, Grooming, Extras
+  requestable?: boolean; // owners can request it (default yes)
+};
 
 /** A quick day-to-day ask from an owner: keep the horse in, a haynet morning or evening, or a short note. */
 export type CareRequest = {
@@ -195,6 +204,8 @@ export type Yard = {
   lessonPrice: number; // per 30-minute lesson
   instructor: string;
   lessonArena: string; // lessons are always held here
+  barns?: string[]; // e.g. Top Barn, Mews Stables, in the order the yard likes
+  features?: Partial<Record<string, boolean>>; // switched off when false; see data/features.ts
 };
 
 /** A 30-minute lesson slot the yard has opened, starting on the hour or half past. Booked once a horse owner takes it. */

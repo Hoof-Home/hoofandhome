@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { BrandHeader, HorseCard, Noticeboard, Stat, UpcomingList, agendaFor, greeting } from '@/components/shared';
+import { BrandHeader, HorseCard, NoticeTicker, Stat, UpcomingList, agendaFor, greeting } from '@/components/shared';
 import { Button, Card, ListItem, Pill, Row, Screen, Section, Small, confirm } from '@/components/ui';
 import { notifyRequestOutcome, overdueVaccinations } from '@/data/notify';
 import { useMe, useStore } from '@/data/store';
 import type { CareRequest } from '@/data/types';
 import { addDays, balance, careLabel, formatDate, money, relativeDay, today } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
+import { on } from '@/data/features';
 
 /** Today, for the yard owner and for yard staff. Staff don't see money or vaccinations. */
 export default function YardToday() {
@@ -18,13 +19,14 @@ export default function YardToday() {
   const owners = db.users.filter((u) => u.role === 'owner');
   const vetCare = db.horses.filter((h) => h.underVetCare);
   const outstanding = owners.reduce((s, o) => s + Math.max(0, balance(db, o.id)), 0);
-  const services = db.serviceRequests.filter((r) => r.status === 'Requested');
-  const overdue = staff ? [] : overdueVaccinations(db, t);
+  const services = on(db, 'services') ? db.serviceRequests.filter((r) => r.status === 'Requested') : [];
+  const vacc = !staff && on(db, 'vaccineReminders');
+  const overdue = vacc ? overdueVaccinations(db, t) : [];
   // Owners' keep-in / haynet asks for today and tomorrow, and any earlier ones nobody has answered.
-  const asks = db.careRequests
+  const asks = (on(db, 'requests') ? db.careRequests : [])
     .filter((r) => r.status === 'Sent' && r.date <= addDays(t, 1))
     .sort((a, b) => (a.date + a.at < b.date + b.at ? -1 : 1));
-  const dueSoon = staff
+  const dueSoon = !vacc
     ? []
     : db.horses.flatMap((h) =>
         h.vaccinations.filter((v) => v.nextDue && v.nextDue >= t && v.nextDue <= addDays(t, 30)).map((v) => ({ horse: h, v })),
@@ -52,10 +54,12 @@ export default function YardToday() {
         bell={{ count: unread, onPress: () => router.push('/notifications') }}
       />
 
+      {on(db, 'noticeboard') && <NoticeTicker db={db} />}
+
       <Row style={{ marginBottom: space.xl }} gap={space.sm}>
         <Stat value={db.horses.length} label="Horses" onPress={() => router.push('/yard/yard')} />
         <Stat value={vetCare.length} label="Vet care" alert={vetCare.length > 0} />
-        {staff ? (
+        {staff || !on(db, 'billing') ? (
           <Stat value={attention} label="To do" alert={attention > 0} />
         ) : (
           <Stat value={money(outstanding).replace('.00', '')} label="Owed" onPress={() => router.push('/yard/billing')} />
@@ -63,13 +67,31 @@ export default function YardToday() {
       </Row>
 
       <Row style={{ flexWrap: 'wrap', marginBottom: space.xl }}>
-        {!staff && <Button small icon="radio" label="Message all" onPress={() => router.push('/broadcast')} />}
-        <Button small variant="secondary" icon="clipboard" label="Post update" onPress={() => router.push('/notice')} />
+        {!staff && on(db, 'messages') && (
+          <Button small icon="radio" label="Message all" onPress={() => router.push('/broadcast')} />
+        )}
+        {on(db, 'noticeboard') && (
+          <Button small variant="secondary" icon="clipboard" label="Post update" onPress={() => router.push('/notice')} />
+        )}
         {!staff && (
           <>
-            <Button small variant="secondary" icon="user-check" label="Lessons" onPress={() => router.push('/lessons')} />
-            <Button small variant="secondary" icon="calendar" label="Add event" onPress={() => router.push('/event/edit')} />
-            <Button small variant="secondary" icon="file-plus" label="New invoice" onPress={() => router.push('/invoice/new')} />
+            {on(db, 'lessons') && (
+              <Button small variant="secondary" icon="user-check" label="Lessons" onPress={() => router.push('/lessons')} />
+            )}
+            {on(db, 'events') && (
+              <Button small variant="secondary" icon="calendar" label="Add event" onPress={() => router.push('/event/edit')} />
+            )}
+            {on(db, 'billing') && (
+              <Button
+                small
+                variant="secondary"
+                icon="file-plus"
+                label="New invoice"
+                onPress={() => router.push('/invoice/new')}
+              />
+            )}
+            <Button small variant="secondary" icon="tag" label="Pricing" onPress={() => router.push('/pricing')} />
+            <Button small variant="secondary" icon="sliders" label="Features" onPress={() => router.push('/features')} />
           </>
         )}
       </Row>
@@ -133,7 +155,7 @@ export default function YardToday() {
                     title={`${s?.name} · ${h?.name}`}
                     subtitle={`Requested for ${formatDate(r.date)}${r.notes ? ` — ${r.notes}` : ''}`}
                     right={<Pill tone="saddle" label="Service" />}
-                    onPress={() => router.push(staff ? `/horse/${r.horseId}` : '/yard/billing')}
+                    onPress={() => router.push(staff || !on(db, 'billing') ? `/horse/${r.horseId}` : '/yard/billing')}
                   />
                 );
               })}
@@ -171,10 +193,6 @@ export default function YardToday() {
 
       <Section title="Coming up" action={{ label: 'Open diary', onPress: () => router.push('/yard/diary') }}>
         <UpcomingList items={items} days={7} />
-      </Section>
-
-      <Section title="Noticeboard" action={{ label: 'Post update', onPress: () => router.push('/notice') }}>
-        <Noticeboard db={db} limit={3} />
       </Section>
     </Screen>
   );

@@ -565,3 +565,76 @@ export function ConfirmHost() {
     </Modal>
   );
 }
+
+/** A drop-down: shows the chosen option, and opens a list to pick from. */
+export function Select({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder = 'Choose…',
+}: {
+  label: string;
+  value: string | undefined;
+  options: string[];
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <View style={{ marginBottom: space.md }}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${value ?? placeholder}`}
+        style={[styles.input, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+      >
+        <Text style={{ fontFamily: fonts.sans, fontSize: 15, color: value ? colors.ink : colors.faint }}>
+          {value ?? placeholder}
+        </Text>
+        <Icon name="chevron-down" size={18} color={colors.muted} />
+      </Pressable>
+      <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable
+          onPress={() => setOpen(false)}
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(27,53,38,0.45)',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: space.xl,
+          }}
+        >
+          <Pressable style={[styles.card, { width: '100%', maxWidth: 380, paddingVertical: space.sm }]}>
+            <Text style={[styles.fieldLabel, { marginHorizontal: space.lg, marginTop: space.sm }]}>{label}</Text>
+            <ScrollView style={{ maxHeight: 360 }}>
+              {options.map((o) => (
+                <Pressable
+                  key={o}
+                  onPress={() => {
+                    setOpen(false);
+                    onChange(o);
+                  }}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingVertical: 14,
+                    paddingHorizontal: space.lg,
+                    backgroundColor: pressed ? colors.oat : 'transparent',
+                  })}
+                >
+                  <Text style={{ fontFamily: o === value ? fonts.sansBold : fonts.sans, fontSize: 15, color: colors.ink }}>
+                    {o}
+                  </Text>
+                  {o === value && <Icon name="check" size={16} color={colors.forest} />}
+                </Pressable>
+              ))}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}

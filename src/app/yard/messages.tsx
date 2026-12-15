@@ -58,4 +58,4 @@ function YardMessages() {
   );
 }
 
-export default only(['yard'], YardMessages);
+export default only(['yard'], YardMessages, 'messages');

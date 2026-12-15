@@ -1,4 +1,4 @@
-import type { Booking, DB, Horse, Lesson } from './types';
+import type { Booking, DB, Horse, Lesson, Service } from './types';
 import { addDays, parseDate, today } from './util';
 
 export const DB_VERSION = 5;
@@ -10,6 +10,14 @@ export const STAFF_USER = {
   email: 'tom@willowbrook.example',
   phone: '07700 900150',
 };
+
+/** Basic price list items every yard starts with (livery prices live with the livery types). */
+export const DEFAULT_PRICE_ITEMS: Service[] = [
+  { id: 'sv5', name: 'Full Clip', price: 65, unit: 'each', category: 'Clipping' },
+  { id: 'sv_hunter', name: 'Hunter Clip', price: 55, unit: 'each', category: 'Clipping' },
+  { id: 'sv_trace', name: 'Trace Clip', price: 40, unit: 'each', category: 'Clipping' },
+  { id: 'sv_tidy', name: 'Tidy up & Trim', price: 15, unit: 'each', category: 'Grooming' },
+];
 
 export const SEED_ARENAS = ['Indoor arena', 'Outdoor arena', 'Isolation arena'];
 
@@ -89,6 +97,7 @@ export function seed(): DB {
       arenas: SEED_ARENAS,
       arenaOpenHour: 7,
       arenaCloseHour: 20,
+      barns: ['Top Barn', 'Middle Barn', 'Bottom Barn', 'Mews Stables'],
       liveryPrices: { Full: 520, Part: 340, DIY: 180, Grass: 120, Retirement: 260 },
       lessonPrice: 35,
       instructor: 'Harriet Ashby',
@@ -143,7 +152,8 @@ export function seed(): DB {
         feeding: {
           am: '1 scoop Alfa-A Oil, ½ scoop Fibre Nuts',
           pm: '1 scoop Alfa-A Oil, ½ scoop Fibre Nuts',
-          hay: 'Soaked hay, small-hole net, 2 nets overnight',
+          forage: 'Hay',
+          hay: 'Soaked, small-hole net, 2 nets overnight',
           supplements: 'Joint supplement AM',
           notes: 'Feed AM first — she bangs the door.',
         },
@@ -184,7 +194,8 @@ export function seed(): DB {
         feeding: {
           am: 'Handful of chaff',
           pm: 'Handful of chaff, balancer',
-          hay: 'Ad-lib hay',
+          forage: 'Hay',
+          hay: 'Ad lib',
           supplements: 'Balancer PM',
           notes: '',
         },
@@ -219,7 +230,8 @@ export function seed(): DB {
         feeding: {
           am: '1 scoop Conditioning Mix',
           pm: '1 scoop Conditioning Mix, linseed',
-          hay: 'Haylage',
+          forage: 'Haylage',
+          hay: '1 net morning, 1 net night',
           supplements: 'Hoof supplement',
           notes: 'Reduce hard feed while on box rest.',
         },
@@ -248,17 +260,17 @@ export function seed(): DB {
         paddockId: 'p1',
         turnout: 'Out 7am–4pm',
         quirks: 'Will try to eat your coat pockets.',
-        feeding: { am: 'Chaff and balancer', pm: 'Chaff', hay: 'Hay, 1 net', supplements: '', notes: '' },
+        feeding: { am: 'Chaff and balancer', pm: 'Chaff', forage: 'Hay', hay: '1 net', supplements: '', notes: '' },
       }),
     ],
     stables: [
-      { id: 's1', name: 'Stable 1', block: 'Main yard' },
-      { id: 's2', name: 'Stable 2', block: 'Main yard' },
-      { id: 's3', name: 'Stable 3', block: 'Main yard' },
-      { id: 's4', name: 'Stable 4', block: 'Main yard' },
-      { id: 's5', name: 'Stable 5', block: 'Main yard' },
-      { id: 's6', name: 'Barn 1', block: 'Barn' },
-      { id: 's7', name: 'Barn 2', block: 'Barn' },
+      { id: 's1', name: 'Top 1', block: 'Top Barn' },
+      { id: 's2', name: 'Top 2', block: 'Top Barn' },
+      { id: 's3', name: 'Middle 1', block: 'Middle Barn' },
+      { id: 's4', name: 'Middle 2', block: 'Middle Barn' },
+      { id: 's5', name: 'Bottom 1', block: 'Bottom Barn' },
+      { id: 's6', name: 'Mews 1', block: 'Mews Stables' },
+      { id: 's7', name: 'Mews 2', block: 'Mews Stables' },
     ],
     paddocks: [
       { id: 'p1', name: 'Long Meadow', notes: 'Mares', resting: false },
@@ -397,12 +409,13 @@ export function seed(): DB {
       },
     ],
     services: [
-      { id: 'sv1', name: 'Bring in / turn out', price: 5, unit: 'per day' },
-      { id: 'sv2', name: 'Rug change', price: 2, unit: 'each' },
-      { id: 'sv3', name: 'Exercise / lunge', price: 18, unit: 'per session' },
-      { id: 'sv4', name: 'Hold for farrier or vet', price: 10, unit: 'per visit' },
-      { id: 'sv5', name: 'Clipping (full)', price: 65, unit: 'each' },
-      { id: 'sv6', name: 'Extra hay net', price: 4, unit: 'each' },
+      ...DEFAULT_PRICE_ITEMS,
+      { id: 'sv1', name: 'Bring in / turn out', price: 5, unit: 'per day', category: 'Extras' },
+      { id: 'sv2', name: 'Rug change', price: 2, unit: 'each', category: 'Extras' },
+      { id: 'sv3', name: 'Exercise / lunge', price: 18, unit: 'per session', category: 'Extras' },
+      { id: 'sv4', name: 'Hold for farrier or vet', price: 10, unit: 'per visit', category: 'Extras' },
+      { id: 'sv6', name: 'Extra hay net', price: 4, unit: 'each', category: 'Extras' },
+      { id: 'sv7', name: 'Bag of shavings', price: 9, unit: 'per bag', category: 'Bedding & forage', requestable: false },
     ],
     lessons: seedLessons(t),
     notifications: [],

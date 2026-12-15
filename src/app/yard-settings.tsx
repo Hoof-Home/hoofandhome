@@ -1,23 +1,20 @@
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Card, Chips, Field, IconButton, ListItem, Row, Screen, Section } from '@/components/ui';
+import { Button, Card, Chips, Field, IconButton, ListItem, Row, Screen, Section, Small, Spacer, confirm } from '@/components/ui';
 import { useStore } from '@/data/store';
 import type { LiveryType } from '@/data/types';
-import { money, uid } from '@/data/util';
-import { colors } from '@/theme';
+import { barnsOf, horseBarn, money, uid } from '@/data/util';
+import { colors, space } from '@/theme';
 import { only } from '@/components/guards';
+import { on } from '@/data/features';
 
 /** Yard details, arenas and the price list of extra services. */
 function YardSettings() {
   const { db, mutate } = useStore();
   const [yard, setYard] = useState({ ...db.yard, arenasText: db.yard.arenas.join(', ') });
-  const [prices, setPrices] = useState<Record<string, string>>(() =>
-    Object.fromEntries(Object.entries(db.yard.liveryPrices).map(([k, v]) => [k, String(v)])),
-  );
   const [lesson, setLesson] = useState({
-    price: String(db.yard.lessonPrice),
     instructor: db.yard.instructor,
     arena: db.yard.lessonArena,
   });
@@ -25,23 +22,21 @@ function YardSettings() {
     .split(',')
     .map((a) => a.trim())
     .filter(Boolean);
-  const [svc, setSvc] = useState({ name: '', price: '', unit: 'each' });
+  const [barnName, setBarnName] = useState('');
+  const barns = barnsOf(db);
 
   const saveYard = () =>
     mutate((d) => {
       d.yard = {
+        ...d.yard, // keeps barns, features and anything else set elsewhere
         name: yard.name,
         address: yard.address,
         about: yard.about,
         arenas: arenaList,
         arenaOpenHour: Math.min(23, Number(yard.arenaOpenHour) || 7),
         arenaCloseHour: Math.min(24, Number(yard.arenaCloseHour) || 20),
-        liveryPrices: Object.fromEntries(Object.keys(d.yard.liveryPrices).map((k) => [k, Number(prices[k]) || 0])) as Record<
-          LiveryType,
-          number
-        >,
-        lessonPrice: Number(lesson.price) || 0,
         instructor: lesson.instructor.trim() || d.yard.instructor,
+        features: d.yard.features,
         lessonArena: arenaList.includes(lesson.arena) ? lesson.arena : (arenaList[0] ?? ''),
       };
     });
@@ -79,101 +74,90 @@ function YardSettings() {
           </Row>
         </Section>
 
-        <Section title="Monthly livery prices">
-          {Object.keys(db.yard.liveryPrices).map((k) => (
-            <Field
-              key={k}
-              label={`${k} livery (£ per month)`}
-              keyboardType="decimal-pad"
-              value={prices[k] ?? ''}
-              onChangeText={(v) => setPrices((p) => ({ ...p, [k]: v.replace(/[^\d.]/g, '') }))}
-            />
-          ))}
-        </Section>
-
-        <Section title="Lessons">
-          <Field
-            label="Lesson price (£ per 30 min)"
-            keyboardType="decimal-pad"
-            value={lesson.price}
-            onChangeText={(v) => setLesson({ ...lesson, price: v.replace(/[^\d.]/g, '') })}
-          />
-          <Field label="Instructor" value={lesson.instructor} onChangeText={(v) => setLesson({ ...lesson, instructor: v })} />
-          <Chips
-            label="Lessons are held in"
-            options={arenaList}
-            value={lesson.arena}
-            onChange={(a) => setLesson({ ...lesson, arena: a })}
-          />
-          <Button label="Save yard details" onPress={saveYard} />
-        </Section>
-
-        <Section title="Services & prices">
+        <Section title="Barns">
           <Card style={{ paddingVertical: 0 }}>
-            {db.services.map((s, i) => (
-              <ListItem
-                key={s.id}
-                last={i === db.services.length - 1}
-                title={s.name}
-                subtitle={`${money(s.price)} ${s.unit}`}
-                right={
-                  <IconButton
-                    name="trash-2"
-                    color={colors.faint}
-                    onPress={() =>
-                      mutate((d) => {
-                        d.services = d.services.filter((x) => x.id !== s.id);
-                      })
-                    }
-                  />
-                }
-              />
-            ))}
+            {barns.map((b, i) => {
+              const stables = db.stables.filter((s) => s.block === b);
+              const horses = db.horses.filter((h) => horseBarn(db, h) === b);
+              return (
+                <ListItem
+                  key={b}
+                  last={i === barns.length - 1}
+                  title={b}
+                  subtitle={`${stables.length} stable${stables.length === 1 ? '' : 's'} · ${horses.length} horse${horses.length === 1 ? '' : 's'}`}
+                  right={
+                    <IconButton
+                      name="trash-2"
+                      color={colors.faint}
+                      onPress={() =>
+                        confirm(
+                          stables.length || horses.length
+                            ? `Remove ${b}? Its ${stables.length} stables go too, and its horses will need a new barn.`
+                            : `Remove ${b}?`,
+                          () =>
+                            mutate((d) => {
+                              const ids = d.stables.filter((s) => s.block === b).map((s) => s.id);
+                              d.stables = d.stables.filter((s) => s.block !== b);
+                              for (const h of d.horses) {
+                                if (h.barn === b || (h.stableId && ids.includes(h.stableId))) {
+                                  h.barn = undefined;
+                                  h.stableId = undefined;
+                                }
+                              }
+                              d.yard.barns = barnsOf(d).filter((x) => x !== b);
+                            }),
+                          'Remove barn',
+                        )
+                      }
+                    />
+                  }
+                />
+              );
+            })}
           </Card>
-        </Section>
-        <Section title="Add a service">
-          <Field
-            label="Name"
-            value={svc.name}
-            onChangeText={(v) => setSvc({ ...svc, name: v })}
-            placeholder="e.g. Bath & groom"
-          />
+          <Spacer h={space.sm} />
           <Row>
             <View style={{ flex: 1 }}>
-              <Field
-                label="Price (£)"
-                keyboardType="decimal-pad"
-                value={svc.price}
-                onChangeText={(v) => setSvc({ ...svc, price: v.replace(/[^\d.]/g, '') })}
-              />
+              <Field label="New barn" value={barnName} onChangeText={setBarnName} placeholder="e.g. Top Barn, Mews Stables" />
             </View>
-            <View style={{ flex: 1 }}>
-              <Field
-                label="Per"
-                value={svc.unit}
-                onChangeText={(v) => setSvc({ ...svc, unit: v })}
-                placeholder="each / per day"
-              />
-            </View>
+            <Button
+              small
+              icon="plus"
+              label="Add"
+              disabled={!barnName.trim() || barns.includes(barnName.trim())}
+              onPress={() => {
+                mutate((d) => {
+                  d.yard.barns = [...barnsOf(d), barnName.trim()];
+                });
+                setBarnName('');
+              }}
+            />
           </Row>
+          <Small>Choose each horse's barn from its edit screen. Add stables to a barn on the Yard tab.</Small>
+        </Section>
+
+        <Section title="Pricing">
           <Button
             variant="secondary"
-            icon="plus"
-            label="Add service"
-            disabled={!svc.name.trim() || !svc.price}
-            onPress={() => {
-              mutate((d) => {
-                d.services.push({
-                  id: uid('sv'),
-                  name: svc.name.trim(),
-                  price: Number(svc.price),
-                  unit: svc.unit.trim() || 'each',
-                });
-              });
-              setSvc({ name: '', price: '', unit: 'each' });
-            }}
+            icon="tag"
+            label="Livery, lesson and service prices"
+            onPress={() => router.push('/pricing')}
           />
         </Section>
+
+        {on(db, 'lessons') && (
+          <Section title="Lessons">
+            <Field label="Instructor" value={lesson.instructor} onChangeText={(v) => setLesson({ ...lesson, instructor: v })} />
+            <Chips
+              label="Lessons are held in"
+              options={arenaList}
+              value={lesson.arena}
+              onChange={(a) => setLesson({ ...lesson, arena: a })}
+            />
+          </Section>
+        )}
+        <Button label="Save yard details" onPress={saveYard} />
+        <Spacer h={space.xl} />
       </Screen>
     </>
   );

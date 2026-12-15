@@ -56,6 +56,8 @@ const SIGNED_IN_ROUTES = [
   'horse/record',
   'lessons',
   'notifications',
+  'features',
+  'pricing',
   'thread/[id]',
   'invoice/[id]',
   'invoice/new',
@@ -68,6 +70,7 @@ const SIGNED_IN_ROUTES = [
   'profile',
   'broadcast',
   'notice',
+  'noticeboard',
   'yard-settings',
 ];
 

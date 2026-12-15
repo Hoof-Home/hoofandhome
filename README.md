@@ -23,23 +23,27 @@ Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the 
 - See in the diary when an arena is unavailable (hired out, maintenance). Horse owners don't book arenas.
 - Book 30-minute lessons in the indoor arena. Times other people have booked show as taken. Pick a day, choose any open time on the hour or half past, choose a horse and add a note. You can cancel later, and the yard is told either way.
 - Request extra services, such as rug changes, clipping or holding for the farrier.
-- Message the yard team, and read the yard noticeboard.
+- Message the yard team. A ticker at the top of Home shows the latest notices; tap it for the noticeboard page.
+- Feeding details include hay or haylage, and how much.
 - Tell the yard: ask for full livery for the day, the horse to be kept in, to be ready for the farrier, a haynet in the morning or evening, or something else (a short note). The owner is told when the yard marks it done or not done.
 - Notifications (bell on the home screen, and pushed to the phone): new lesson times to book, answers to requests, and vaccination reminders 30 and 14 days before a booster is due, 48 and 24 hours before, then every day while it's overdue.
 - See their account: a running statement of invoices and payments, with the balance after each.
 
 **Yard owners**
 - Today dashboard. "Needs attention" lists owner requests (with Done / Not done, which notify the owner), overdue vaccinations and service requests. Below that: horses under vet care, vaccinations due soon, the week ahead and the noticeboard.
-- Yard view with a stable map, turnout fields (including resting fields), turnout routines and livery clients.
+- Barns (e.g. Top Barn, Middle Barn, Mews Stables): add and remove them in Yard settings, add stables to each, and pick each horse's barn and stable from drop-downs. Move or swap horses between barns, stables and fields from the stables view or the horse's page.
+- Yard view with a stable map grouped by barn, turnout fields (including resting fields), turnout routines and livery clients.
 - Message one owner, or several or all of them at once. Each person receives it in their own private conversation.
-- Post updates to the noticeboard (pinned or not).
+- Post updates to the noticeboard page (pinned or not). A ticker at the top of Today cycles through the latest.
 - Add yard events (competitions, clinics, socials, yard closures) to the diary, with an optional announcement to everyone.
 - Arenas (indoor, outdoor and isolation): block hours as hired out, maintenance or yard use, with details. The lesson arena shows lesson times.
 - Lesson diary: tap half-hour times to offer them as lessons, repeat a day's times weekly for the next 4 weeks, and see who has booked. Cancelling a booked lesson messages the owner.
 - Raise invoices. Livery charges come from your monthly livery prices, and requested services and booked lessons can be pulled straight in. Then send the invoice and record payments.
 - See a running tally for each owner and the total owed to the yard.
 - Opening lesson times notifies every horse owner (times added in one go are sent as one notification).
-- Settings: yard details, arenas and opening hours, monthly livery prices, lesson price, instructor and lesson arena, and the services price list.
+- Pricing: one page for livery prices (Full, Part, DIY and more), the lesson price and a price list by category (Clipping: Full, Hunter and Trace Clip; Grooming: Tidy up & Trim; extras). Invoices add any item with one tap, and items marked "owners can request" show up for owners.
+- Features: switch parts of the app on or off for the yard (lessons, arena diary, owner requests, extra services, invoices, messaging, noticeboard, events, vaccination reminders). Anything switched off disappears for everyone, and nothing is deleted.
+- Settings: yard details, barns, arenas and opening hours, instructor and lesson arena.
 
 **Yard staff**
 - The same Today, Yard and Diary screens, and full horse care details. Staff can't see passports, vaccinations, billing or messages, and can't plan lessons, arenas or events.

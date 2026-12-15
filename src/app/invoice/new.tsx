@@ -5,9 +5,10 @@ import { Text, View } from 'react-native';
 import { Body, Button, Card, Chips, DateField, Field, IconButton, Row, Screen, Section, Small, Spacer } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
 import type { InvoiceLine } from '@/data/types';
-import { addDays, formatDate, lessonLabel, money, today, uid } from '@/data/util';
+import { addDays, formatDate, lessonLabel, money, priceGroups, today, uid } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
 import { only } from '@/components/guards';
+import { on } from '@/data/features';
 
 function nextNumber(numbers: string[]): string {
   const parsed = numbers.map((n) => n.match(/^(.*?)(\d+)$/)).filter(Boolean) as RegExpMatchArray[];
@@ -35,8 +36,10 @@ function NewInvoice() {
 
   const owner = db.users.find((u) => u.id === ownerId);
   const horses = db.horses.filter((h) => h.ownerId === ownerId);
-  const pending = db.serviceRequests.filter((r) => r.ownerId === ownerId && !r.invoiced && !pulled.includes(r.id));
-  const unbilledLessons = db.lessons
+  const pending = (on(db, 'services') ? db.serviceRequests : []).filter(
+    (r) => r.ownerId === ownerId && !r.invoiced && !pulled.includes(r.id),
+  );
+  const unbilledLessons = (on(db, 'lessons') ? db.lessons : [])
     .filter((l) => l.booking && l.booking.ownerId === ownerId && !l.booking.invoiced && !pulledLessons.includes(l.id))
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const total = lines.reduce((s, l) => s + l.qty * l.unitPrice, 0);
@@ -176,8 +179,9 @@ function NewInvoice() {
           </Section>
         )}
 
-        <Section title="Quick add">
-          <Row style={{ flexWrap: 'wrap' }}>
+        <Section title="Quick add" action={{ label: 'Edit prices', onPress: () => router.push('/pricing') }}>
+          <Small style={{ marginBottom: space.sm }}>Livery</Small>
+          <Row style={{ flexWrap: 'wrap', marginBottom: space.md }}>
             {horses.map((h) => (
               <Button
                 key={h.id}
@@ -188,10 +192,23 @@ function NewInvoice() {
                 onPress={() => addLine(`${h.livery} livery — ${h.name} (${month})`, 1, db.yard.liveryPrices[h.livery])}
               />
             ))}
-            {db.services.map((s) => (
-              <Button key={s.id} small variant="secondary" label={s.name} onPress={() => addLine(s.name, 1, s.price)} />
-            ))}
           </Row>
+          {priceGroups(db.services).map(([cat, items]) => (
+            <View key={cat} style={{ marginBottom: space.md }}>
+              <Small style={{ marginBottom: space.sm }}>{cat}</Small>
+              <Row style={{ flexWrap: 'wrap' }}>
+                {items.map((s) => (
+                  <Button
+                    key={s.id}
+                    small
+                    variant="secondary"
+                    label={`${s.name} · ${money(s.price)}`}
+                    onPress={() => addLine(s.name, 1, s.price)}
+                  />
+                ))}
+              </Row>
+            </View>
+          ))}
         </Section>
 
         <Section title="Custom line">
@@ -247,4 +264,4 @@ function NewInvoice() {
   );
 }
 
-export default only(['yard'], NewInvoice);
+export default only(['yard'], NewInvoice, 'billing');

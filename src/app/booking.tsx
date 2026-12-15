@@ -7,6 +7,7 @@ import { Card, Chips, Field, Icon, Screen, Small, confirm } from '@/components/u
 import { useMe, useStore } from '@/data/store';
 import { addDays, formatDate, hourLabel, homeFor, today, uid } from '@/data/util';
 import { colors, fonts, radius, space } from '@/theme';
+import { only } from '@/components/guards';
 
 const KINDS = ['Hired out', 'Maintenance', 'Yard use'];
 
@@ -14,7 +15,7 @@ const KINDS = ['Hired out', 'Maintenance', 'Yard use'];
  * Arena diary for the yard owner. Only the yard blocks arena time (hiring an arena out, maintenance or yard use).
  * Lessons always take place in the lesson arena, so those hours show the lessons instead.
  */
-export default function Booking() {
+function Booking() {
   const params = useLocalSearchParams<{ date?: string; arena?: string }>();
   const { db, mutate } = useStore();
   const me = useMe();
@@ -138,3 +139,5 @@ export default function Booking() {
     </>
   );
 }
+
+export default only(['yard'], Booking, 'arenas');

@@ -1,11 +1,11 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 
-import { Button, Chips, Field, Screen, Section, Spacer, Toggle } from '@/components/ui';
+import { Button, Chips, Field, Screen, Section, Select, Spacer, Toggle } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
 import type { Horse, LiveryType } from '@/data/types';
-import { uid } from '@/data/util';
+import { barnsOf, horseBarn, uid } from '@/data/util';
 import { space } from '@/theme';
 import { only } from '@/components/guards';
 
@@ -64,6 +64,9 @@ function EditHorse() {
   };
 
   const taken = new Set(db.horses.filter((x) => x.id !== h.id && x.stableId).map((x) => x.stableId));
+  const barn = horseBarn(db, h);
+  // Free stables, only from the chosen barn once one is picked.
+  const freeStables = db.stables.filter((s) => (!taken.has(s.id) || s.id === h.stableId) && (!barn || s.block === barn));
 
   return (
     <>
@@ -126,11 +129,25 @@ function EditHorse() {
           <Chips label="Livery" options={LIVERIES} value={h.livery} onChange={(v) => set('livery', v as LiveryType)} />
           {isYard && (
             <>
-              <Chips
+              <Select
+                label="Barn"
+                options={['Not set', ...barnsOf(db)]}
+                value={barn ?? 'Not set'}
+                onChange={(b) => {
+                  const next = b === 'Not set' ? undefined : b;
+                  const stable = db.stables.find((s) => s.id === h.stableId);
+                  // Moving barn clears a stable that belongs to a different barn.
+                  setH((x) => ({ ...x, barn: next, stableId: stable && stable.block !== next ? undefined : x.stableId }));
+                }}
+              />
+              <Select
                 label="Stable"
-                options={['None', ...db.stables.filter((s) => !taken.has(s.id)).map((s) => s.name)]}
+                options={['None', ...freeStables.map((s) => s.name)]}
                 value={db.stables.find((s) => s.id === h.stableId)?.name ?? 'None'}
-                onChange={(name) => set('stableId', db.stables.find((s) => s.name === name)?.id)}
+                onChange={(name) => {
+                  const s = db.stables.find((x) => x.name === name);
+                  setH((x) => ({ ...x, stableId: s?.id, barn: s ? s.block : x.barn }));
+                }}
               />
               <Chips
                 label="Turnout field"
@@ -151,7 +168,18 @@ function EditHorse() {
         <Section title="Feeding">
           <Field label="Morning feed" value={h.feeding.am} onChangeText={(v) => setFeed('am', v)} />
           <Field label="Evening feed" value={h.feeding.pm} onChangeText={(v) => setFeed('pm', v)} />
-          <Field label="Hay / haylage" value={h.feeding.hay} onChangeText={(v) => setFeed('hay', v)} />
+          <Chips
+            label="Hay or haylage"
+            options={['Hay', 'Haylage'] as const}
+            value={h.feeding.forage}
+            onChange={(v) => setH((p) => ({ ...p, feeding: { ...p.feeding, forage: v } }))}
+          />
+          <Field
+            label={`How much ${h.feeding.forage ? h.feeding.forage.toLowerCase() : 'hay or haylage'}`}
+            value={h.feeding.hay}
+            onChangeText={(v) => setFeed('hay', v)}
+            placeholder="e.g. 1 net morning, 2 nets night, soaked"
+          />
           <Field label="Supplements" value={h.feeding.supplements} onChangeText={(v) => setFeed('supplements', v)} />
           <Field label="Feeding notes" multiline value={h.feeding.notes} onChangeText={(v) => setFeed('notes', v)} />
         </Section>

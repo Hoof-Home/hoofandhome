@@ -1,15 +1,15 @@
 import { Stack } from 'expo-router';
 import React, { useState } from 'react';
 
-import { Noticeboard } from '@/components/shared';
-import { Button, Field, Screen, Section, Spacer, Toggle } from '@/components/ui';
+import { Button, Field, Screen, Toggle } from '@/components/ui';
 import { useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
 import { today, uid } from '@/data/util';
 import { space } from '@/theme';
+import { only } from '@/components/guards';
 
-/** Post an update to the yard noticeboard, seen on every owner's home screen. */
-export default function Notice() {
+/** Post an update to the yard noticeboard. It shows on the noticeboard page and in the ticker on everyone's Today. */
+function Notice() {
   const { db, mutate } = useStore();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -32,11 +32,9 @@ export default function Notice() {
         <Field label="Details" multiline value={body} onChangeText={setBody} />
         <Toggle label="Pin to the top" value={pinned} onChange={setPinned} />
         <Button label="Post update" onPress={post} disabled={!title.trim()} />
-        <Spacer h={space.xl} />
-        <Section title="Current noticeboard">
-          <Noticeboard db={db} />
-        </Section>
       </Screen>
     </>
   );
 }
+
+export default only(['yard', 'staff'], Notice, 'noticeboard');
