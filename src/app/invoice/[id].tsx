@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import {
   Body,
@@ -10,6 +10,7 @@ import {
   Empty,
   Eyebrow,
   Field,
+  KeyValue,
   Pill,
   Row,
   Screen,
@@ -21,6 +22,7 @@ import {
 } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
+import { notifyPayment } from '@/data/notify';
 import { formatDate, invoiceOutstanding, invoicePaid, invoiceTotal, money, today, uid } from '@/data/util';
 import { colors, fonts, space } from '@/theme';
 import { only } from '@/components/guards';
@@ -33,12 +35,21 @@ function InvoiceDetail() {
   const me = useMe();
   const inv = db.invoices.find((i) => i.id === id);
   const [amount, setAmount] = useState('');
-  const [method, setMethod] = useState<string>('Bank transfer');
+  const [method, setMethod] = useState<string>(inv?.paidClaim?.method ?? 'Bank transfer');
+  const [paying, setPaying] = useState(false);
+  const [openedCardLink, setOpenedCardLink] = useState(false);
 
   if (!inv)
     return (
       <Screen>
         <Empty text="Invoice not found." />
+      </Screen>
+    );
+  // Horse owners only see their own invoices, once sent.
+  if (me.role === 'owner' && (inv.ownerId !== me.id || inv.status === 'Draft'))
+    return (
+      <Screen>
+        <Empty icon="lock" text="You can only see your own invoices." />
       </Screen>
     );
   const owner = db.users.find((u) => u.id === inv.ownerId);
@@ -60,8 +71,49 @@ function InvoiceDetail() {
         method,
         invoiceId: inv.id,
       });
+      const x = d.invoices.find((y) => y.id === inv.id);
+      if (x) x.paidClaim = undefined;
     });
     setAmount('');
+  };
+
+  const pay = db.yard.payment ?? {};
+  const hasBank = !!(pay.sortCode && pay.accountNumber);
+
+  const payByCardDemo = () =>
+    confirm(
+      `Pay ${money(outstanding)} by card? In this demo the payment is recorded straight away. Real card payments arrive once the app is connected to a payment provider.`,
+      () => {
+        mutate((d) => {
+          d.payments.push({
+            id: uid('pay'),
+            ownerId: inv.ownerId,
+            amount: Math.round(outstanding * 100) / 100,
+            date: today(),
+            method: 'Card',
+            invoiceId: inv.id,
+          });
+          const x = d.invoices.find((y) => y.id === inv.id);
+          if (x) {
+            x.paidClaim = undefined;
+            notifyPayment(d, x, 'card', outstanding, 'Card');
+          }
+        });
+        setPaying(false);
+      },
+      `Pay ${money(outstanding)}`,
+    );
+
+  const claimPaid = (how: string) => {
+    mutate((d) => {
+      const x = d.invoices.find((y) => y.id === inv.id);
+      if (x) {
+        x.paidClaim = { at: today(), method: how };
+        notifyPayment(d, x, 'claim', outstanding, how);
+      }
+    });
+    setPaying(false);
+    setOpenedCardLink(false);
   };
 
   return (
@@ -185,13 +237,87 @@ function InvoiceDetail() {
           </Section>
         )}
 
-        {!isYard && outstanding > 0.005 && (
-          <Card tone="moss">
+        {isYard && inv.paidClaim && outstanding > 0.005 && (
+          <Card tone="saddle" style={{ marginBottom: space.lg }}>
             <Body>
-              Pay by bank transfer using reference <Text style={{ fontFamily: fonts.sansBold }}>{inv.number}</Text>. Your balance
-              updates once the yard records the payment.
+              {owner?.name.split(' ')[0]} says they paid by {inv.paidClaim.method.toLowerCase()} on {formatDate(inv.paidClaim.at)}
+              . Check it's arrived, then record it below.
             </Body>
           </Card>
+        )}
+
+        {!isYard && outstanding > 0.005 && !paying && (
+          <>
+            {inv.paidClaim ? (
+              <Card tone="moss" style={{ marginBottom: space.md }}>
+                <Body>
+                  Payment sent by {inv.paidClaim.method.toLowerCase()} on {formatDate(inv.paidClaim.at)}. Your balance updates
+                  once {db.yard.name} confirms it's arrived.
+                </Body>
+              </Card>
+            ) : null}
+            <Button
+              icon="credit-card"
+              variant={inv.paidClaim ? 'secondary' : 'primary'}
+              label={inv.paidClaim ? 'Pay another way' : `Pay now · ${money(outstanding)}`}
+              onPress={() => setPaying(true)}
+            />
+          </>
+        )}
+
+        {!isYard && outstanding > 0.005 && paying && (
+          <Section title={`Pay ${money(outstanding)}`} action={{ label: 'Cancel', onPress: () => setPaying(false) }}>
+            <Card style={{ marginBottom: space.md }}>
+              <Eyebrow>By card</Eyebrow>
+              <Spacer h={6} />
+              {pay.cardLink ? (
+                <>
+                  <Small>
+                    You'll pay securely on {db.yard.name}'s payment page. Use reference {inv.number}.
+                  </Small>
+                  <Spacer h={space.sm} />
+                  <Button
+                    icon="credit-card"
+                    label="Pay by card"
+                    onPress={() => {
+                      Linking.openURL(pay.cardLink!);
+                      setOpenedCardLink(true);
+                    }}
+                  />
+                  {openedCardLink && (
+                    <>
+                      <Spacer h={space.sm} />
+                      <Button variant="secondary" icon="check" label="I've paid by card" onPress={() => claimPaid('Card')} />
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Small>Pay straight away with a debit or credit card.</Small>
+                  <Spacer h={space.sm} />
+                  <Button icon="credit-card" label={`Pay ${money(outstanding)} by card`} onPress={payByCardDemo} />
+                </>
+              )}
+            </Card>
+            {hasBank && (
+              <Card>
+                <Eyebrow>By bank transfer</Eyebrow>
+                <Spacer h={6} />
+                <KeyValue label="Account name" value={pay.accountName} />
+                <KeyValue label="Sort code" value={pay.sortCode} />
+                <KeyValue label="Account no." value={pay.accountNumber} />
+                <KeyValue label="Reference" value={inv.number} />
+                <KeyValue label="Amount" value={money(outstanding)} last />
+                <Spacer h={space.sm} />
+                <Button
+                  variant="secondary"
+                  icon="send"
+                  label="I've sent the payment"
+                  onPress={() => claimPaid('Bank transfer')}
+                />
+              </Card>
+            )}
+          </Section>
         )}
       </Screen>
     </>

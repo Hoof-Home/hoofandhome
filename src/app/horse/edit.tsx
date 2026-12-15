@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import {
   Body,
@@ -25,7 +25,7 @@ import { goBack } from '@/data/nav';
 import { BEDDINGS, FORAGES, TURNOUT_TIMES } from '@/data/types';
 import type { Contact, ContactKind, Horse, LiveryType, TurnoutTime } from '@/data/types';
 import { barnsOf, horseBarn, today, uid } from '@/data/util';
-import { space } from '@/theme';
+import { colors, fonts, space } from '@/theme';
 import { only } from '@/components/guards';
 
 const SEXES = ['Mare', 'Gelding', 'Stallion', 'Filly', 'Colt'] as const;
@@ -118,6 +118,11 @@ function EditHorse() {
         tidy[k] = { name: name || (k === 'vet' ? 'Vet' : k === 'farrier' ? 'Farrier' : 'Physio'), phone, practice };
     }
     const next: Horse = { ...h, contacts: tidy };
+    const em = h.emergency;
+    next.emergency =
+      em && (em.name.trim() || em.phone.trim())
+        ? { ...em, name: em.name.trim(), phone: em.phone.trim(), relation: em.relation?.trim() || undefined }
+        : undefined;
     // Only the yard owner sets livery, barn, stable and turnout field.
     if (!isYard) {
       next.livery = existing?.livery ?? 'Full';
@@ -140,8 +145,54 @@ function EditHorse() {
   // Free stables, only from the chosen barn once one is picked.
   const freeStables = db.stables.filter((s) => (!taken.has(s.id) || s.id === h.stableId) && (!barn || s.block === barn));
 
+  const ownerUser = db.users.find((u) => u.id === h.ownerId);
+  const setEmergency = (patch: Partial<NonNullable<Horse['emergency']>>) =>
+    setH((p) => ({ ...p, emergency: { name: '', phone: '', ...p.emergency, ...patch } }));
+
   const contactsSection = (
     <Section title="Contacts">
+      <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink, marginBottom: space.sm }}>
+        Emergency contact for {h.name || 'this horse'}
+      </Text>
+      <Small style={{ marginBottom: space.md }}>
+        Who the yard calls about {h.name || 'this horse'} if the owner can't be reached.
+      </Small>
+      {!!ownerUser?.emergency?.name && h.emergency?.name !== ownerUser.emergency.name && (
+        <View style={{ marginBottom: space.md }}>
+          <Button
+            small
+            variant="secondary"
+            icon="copy"
+            label={`Use ${ownerUser.emergency.name}`}
+            onPress={() => setEmergency({ ...ownerUser.emergency! })}
+          />
+        </View>
+      )}
+      <Field
+        label="Name"
+        value={h.emergency?.name ?? ''}
+        onChangeText={(v) => setEmergency({ name: v })}
+        placeholder="e.g. Kate Hughes"
+      />
+      <Field
+        label="Phone"
+        keyboardType="phone-pad"
+        value={h.emergency?.phone ?? ''}
+        onChangeText={(v) => setEmergency({ phone: v })}
+        placeholder="e.g. 07700 900 123"
+      />
+      <Field
+        label="Relationship"
+        value={h.emergency?.relation ?? ''}
+        onChangeText={(v) => setEmergency({ relation: v })}
+        placeholder="e.g. Sharer, Partner, Friend"
+      />
+      <Checkbox
+        label="Can agree vet treatment if the owner can't be reached"
+        value={!!h.emergency?.canAuthoriseVet}
+        onChange={(v) => setEmergency({ canAuthoriseVet: v })}
+      />
+      <Spacer h={space.lg} />
       {(
         [
           ['vet', 'Vet', 'Practice or vet', 'e.g. Ashby Equine Vets'],

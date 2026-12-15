@@ -13,14 +13,29 @@ export default function Profile() {
     name: me.name,
     email: me.email,
     phone: me.phone,
-    emergencyContact: me.emergencyContact ?? '',
+  });
+  const [emergency, setEmergency] = useState({
+    name: me.emergency?.name ?? '',
+    phone: me.emergency?.phone ?? '',
+    relation: me.emergency?.relation ?? '',
   });
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   const save = () => {
     mutate((d) => {
       const u = d.users.find((x) => x.id === me.id);
-      if (u) Object.assign(u, form);
+      if (u) {
+        Object.assign(u, form);
+        if (u.role === 'owner') {
+          const e = {
+            name: emergency.name.trim(),
+            phone: emergency.phone.trim(),
+            relation: emergency.relation.trim() || undefined,
+          };
+          u.emergency = e.name || e.phone ? e : undefined;
+          u.emergencyContact = undefined;
+        }
+      }
     });
     goBack();
   };
@@ -39,15 +54,25 @@ export default function Profile() {
             onChangeText={set('email')}
           />
           <Field label="Mobile" keyboardType="phone-pad" value={form.phone} onChangeText={set('phone')} />
-          {me.role === 'owner' && (
-            <Field
-              label="Emergency contact"
-              value={form.emergencyContact}
-              onChangeText={set('emergencyContact')}
-              hint="Who the yard should call if they can't reach you."
-            />
-          )}
         </Section>
+        {me.role === 'owner' && (
+          <Section title="Your emergency contact">
+            <Small style={{ marginBottom: space.md }}>Who the yard should call if they can't reach you.</Small>
+            <Field label="Name" value={emergency.name} onChangeText={(v) => setEmergency({ ...emergency, name: v })} />
+            <Field
+              label="Phone"
+              keyboardType="phone-pad"
+              value={emergency.phone}
+              onChangeText={(v) => setEmergency({ ...emergency, phone: v })}
+            />
+            <Field
+              label="Relationship"
+              value={emergency.relation}
+              onChangeText={(v) => setEmergency({ ...emergency, relation: v })}
+              placeholder="e.g. Partner, Mum, Friend"
+            />
+          </Section>
+        )}
         <Button label="Save" onPress={save} />
         <Spacer h={space.xl} />
         {me.role === 'yard' && (

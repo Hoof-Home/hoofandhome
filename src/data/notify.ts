@@ -1,4 +1,4 @@
-import type { AppNotification, CareRequest, DB, Horse, Vaccination } from './types';
+import type { AppNotification, CareRequest, DB, Horse, Invoice, Vaccination } from './types';
 import { addDays, careLabel, formatDate, parseDate, today, uid } from './util';
 
 /**
@@ -165,6 +165,24 @@ export function notifyNewRequest(d: DB, r: CareRequest) {
       title: `${horse?.name ?? 'Horse'}: request from ${owner?.name.split(' ')[0] ?? 'an owner'}`,
       body: `${formatDate(r.date)}: ${careLabel(r)}`,
       href: '/yard',
+    });
+  }
+}
+
+/** An owner paid an invoice, or says they have: tell the yard owner. */
+export function notifyPayment(d: DB, inv: Invoice, how: 'card' | 'claim', amount: number, method: string) {
+  const owner = d.users.find((u) => u.id === inv.ownerId)?.name ?? 'An owner';
+  for (const u of d.users.filter((x) => x.role === 'yard')) {
+    add(d, {
+      userId: u.id,
+      kind: 'payment',
+      key: `pay:${how}:${inv.id}:${d.payments.length}:${u.id}`,
+      title: how === 'card' ? `${owner} paid ${inv.number}` : `${owner} says they've paid ${inv.number}`,
+      body:
+        how === 'card'
+          ? `£${amount.toFixed(2)} by card. It's been recorded against their account.`
+          : `£${amount.toFixed(2)} by ${method.toLowerCase()}. Check it's arrived, then record the payment.`,
+      href: `/invoice/${inv.id}`,
     });
   }
 }

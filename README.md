@@ -48,7 +48,11 @@ Built with [Expo](https://expo.dev) (React Native), so one codebase becomes the 
 - See a running tally for each owner and the total owed to the yard.
 - Opening lesson times notifies every horse owner (times added in one go are sent as one notification).
 - Yard settings has tabs: About, Livery Types, Barns, Turnout (fields), Lessons and Services.
-- Usage reports: how many horses are on hay, haylage, straw, shavings or other bedding, filtered by barn, with a CSV export for ordering.
+- Usage reports: the number of horses on hay, haylage, straw, shavings and other bedding, filtered by barn, with a CSV export for ordering.
+- Users: the yard owner adds people and sets each one's access (Horse owner or Staff) from the Users tab in settings. Horse owners only ever see and edit their own horses and invoices.
+- Barns: type the number of stables in each barn and they're numbered for you; pick each horse's stable from a drop-down.
+- Pay now: owners pay an invoice by card (the yard's own payment link, or a demo card payment) or by bank transfer using the yard's details, then tap "I've sent the payment" so the yard is told and can confirm it.
+- Emergency contacts: each owner has one, and each horse has its own (with whether they can agree vet treatment), shown with tap-to-call on the horse's page.
 - Pricing: one page for livery prices (Full, Part, DIY and more), the lesson price and a price list by category (Clipping: Full, Hunter and Trace Clip; Grooming: Tidy up & Trim; extras). Invoices add any item with one tap, and items marked "owners can request" show up for owners.
 - Features: switch parts of the app on or off for the yard (lessons, arena diary, owner requests, extra services, invoices, messaging, noticeboard, events, vaccination reminders). Anything switched off disappears for everyone, and nothing is deleted.
 - Settings: yard details, barns, arenas and opening hours, instructor and lesson arena.

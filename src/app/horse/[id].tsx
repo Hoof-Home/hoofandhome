@@ -25,7 +25,7 @@ import { pickImage } from '@/data/images';
 import { useMe, useStore } from '@/data/store';
 import { goBack } from '@/data/nav';
 import type { ContactKind, DocKind } from '@/data/types';
-import { addDays, ageFrom, formatDate, horseBarn, relativeDay, today } from '@/data/util';
+import { addDays, ageFrom, emergencyLabel, formatDate, horseBarn, relativeDay, today } from '@/data/util';
 import { colors, fonts, radius, space } from '@/theme';
 import { on } from '@/data/features';
 import { MoveHorse } from '@/components/MoveHorse';
@@ -69,6 +69,7 @@ export default function HorseProfile() {
   }
 
   const isOwner = horse.ownerId === me.id;
+  const horseOwner = db.users.find((u) => u.id === horse.ownerId);
   const canEdit = isOwner || me.role === 'yard';
   // Yard staff see everything about a horse's care, but not its passport or vaccinations.
   const staff = me.role === 'staff';
@@ -269,6 +270,48 @@ export default function HorseProfile() {
           title="Contacts"
           action={canEdit ? { label: 'Edit', onPress: () => router.push(`/horse/edit?id=${horse.id}&contacts=1`) } : undefined}
         >
+          <Card style={{ paddingVertical: 0, marginBottom: space.sm }}>
+            {[
+              {
+                key: 'horse',
+                title: 'Emergency contact for ' + horse.name,
+                e: horse.emergency,
+                extra: horse.emergency?.canAuthoriseVet ? 'Can agree vet treatment' : '',
+              },
+              {
+                key: 'owner',
+                title: `${horseOwner?.name.split(' ')[0] ?? 'Owner'}'s emergency contact`,
+                e: horseOwner?.emergency,
+                extra: '',
+              },
+            ].map(({ key, title, e, extra }, i) => {
+              const call = e?.phone ? () => Linking.openURL(`tel:${e.phone.replace(/[^\d+]/g, '')}`) : undefined;
+              return (
+                <ListItem
+                  key={key}
+                  last={i === 1}
+                  title={title}
+                  subtitle={[emergencyLabel(e), extra].filter(Boolean).join(' · ') || 'Not added yet'}
+                  left={
+                    <View
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 18,
+                        backgroundColor: colors.roseSoft,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Icon name="alert-circle" size={17} color={colors.rose} />
+                    </View>
+                  }
+                  onPress={call}
+                  right={call ? <Icon name="phone" size={18} color={colors.saddle} /> : undefined}
+                />
+              );
+            })}
+          </Card>
           <Card style={{ paddingVertical: 0 }}>
             {CONTACT_KINDS.map(({ key, label, icon }, i) => {
               const c = horse.contacts?.[key];
@@ -453,7 +496,11 @@ export default function HorseProfile() {
                 subtitle={`${owner.phone} · ${owner.email}`}
                 onPress={staff ? undefined : () => router.push(`/client/${owner.id}`)}
               />
-              <ListItem last title="Emergency contact" subtitle={owner.emergencyContact || 'Not given'} />
+              <ListItem
+                last
+                title="Owner's emergency contact"
+                subtitle={emergencyLabel(owner.emergency, owner.emergencyContact) || 'Not given'}
+              />
             </Card>
             {!staff && on(db, 'messages') && (
               <>

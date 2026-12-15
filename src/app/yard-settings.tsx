@@ -64,6 +64,7 @@ function TabStrip({ tab, onTab, tabs }: { tab: Tab; onTab: (t: Tab) => void; tab
 function About() {
   const { db, mutate } = useStore();
   const [yard, setYard] = useState({ ...db.yard, arenasText: db.yard.arenas.join(', ') });
+  const [payment, setPayment] = useState({ accountName: '', sortCode: '', accountNumber: '', cardLink: '', ...db.yard.payment });
   const [saved, setSaved] = useState(false);
   const edit = (patch: Partial<typeof yard>) => {
     setYard({ ...yard, ...patch });
@@ -84,6 +85,12 @@ function About() {
         arenaOpenHour: Math.min(23, Number(yard.arenaOpenHour) || 7),
         arenaCloseHour: Math.min(24, Number(yard.arenaCloseHour) || 20),
         lessonArena: arenas.includes(d.yard.lessonArena) ? d.yard.lessonArena : (arenas[0] ?? ''),
+        payment: {
+          accountName: payment.accountName.trim() || undefined,
+          sortCode: payment.sortCode.trim() || undefined,
+          accountNumber: payment.accountNumber.trim() || undefined,
+          cardLink: payment.cardLink.trim() || undefined,
+        },
       };
     });
     setSaved(true);
@@ -112,6 +119,55 @@ function About() {
           />
         </View>
       </Row>
+      <Section title="How owners pay you">
+        <Small style={{ marginBottom: space.md }}>
+          Shown when an owner taps Pay now on an invoice. Leave the card link empty to keep card payments as a demo.
+        </Small>
+        <Field
+          label="Account name"
+          value={payment.accountName}
+          onChangeText={(v) => {
+            setPayment({ ...payment, accountName: v });
+            setSaved(false);
+          }}
+        />
+        <Row>
+          <View style={{ flex: 1 }}>
+            <Field
+              label="Sort code"
+              keyboardType="number-pad"
+              value={payment.sortCode}
+              placeholder="00-00-00"
+              onChangeText={(v) => {
+                setPayment({ ...payment, sortCode: v });
+                setSaved(false);
+              }}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Field
+              label="Account number"
+              keyboardType="number-pad"
+              value={payment.accountNumber}
+              onChangeText={(v) => {
+                setPayment({ ...payment, accountNumber: v });
+                setSaved(false);
+              }}
+            />
+          </View>
+        </Row>
+        <Field
+          label="Card payment link (optional)"
+          autoCapitalize="none"
+          keyboardType="url"
+          value={payment.cardLink}
+          placeholder="e.g. a Stripe, SumUp or Square payment link"
+          onChangeText={(v) => {
+            setPayment({ ...payment, cardLink: v });
+            setSaved(false);
+          }}
+        />
+      </Section>
       <Button label={saved ? 'Saved' : 'Save yard details'} icon={saved ? 'check' : undefined} onPress={save} />
     </>
   );

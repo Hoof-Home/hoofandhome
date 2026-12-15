@@ -7,7 +7,8 @@ export type User = {
   name: string;
   email: string;
   phone: string;
-  emergencyContact?: string;
+  emergencyContact?: string; // older free-text version, kept for old saves
+  emergency?: EmergencyContact; // who the yard calls if they can't reach this owner
   notes?: string;
 };
 
@@ -69,6 +70,8 @@ export type Worming = {
   wormer?: string; // product used
 };
 
+export type EmergencyContact = { name: string; phone: string; relation?: string };
+
 export type Contact = { name: string; phone: string; practice?: string };
 export type ContactKind = 'vet' | 'farrier' | 'physio';
 
@@ -101,6 +104,8 @@ export type Horse = {
   tack: { saddle: string; bridle: string; bit: string; rugs: string; boots: string; peg?: string; notes: string };
   quirks: string;
   worming?: Worming;
+  // Who the yard calls about this horse if the owner can't be reached, and whether they can agree vet treatment.
+  emergency?: EmergencyContact & { canAuthoriseVet?: boolean };
   contacts?: Partial<Record<ContactKind, Contact>>; // the horse's own vet, farrier and physio
   documents: HorseDoc[];
   vaccinations: Vaccination[];
@@ -207,6 +212,8 @@ export type Invoice = {
   lines: InvoiceLine[];
   status: 'Draft' | 'Sent';
   note?: string;
+  // The owner says they've paid (e.g. sent a bank transfer); the yard confirms by recording the payment.
+  paidClaim?: { at: string; method: string };
 };
 
 export type Payment = {
@@ -216,6 +223,14 @@ export type Payment = {
   date: string;
   method: string;
   invoiceId?: string;
+};
+
+/** How horse owners pay the yard. */
+export type YardPayment = {
+  accountName?: string;
+  sortCode?: string;
+  accountNumber?: string;
+  cardLink?: string; // a card payment link from the yard's payment provider (Stripe, SumUp, Square…)
 };
 
 export type Yard = {
@@ -231,6 +246,7 @@ export type Yard = {
   lessonArena: string; // lessons are always held here
   barns?: string[]; // e.g. Top Barn, Mews Stables, in the order the yard likes
   features?: Partial<Record<string, boolean>>; // switched off when false; see data/features.ts
+  payment?: YardPayment; // how owners pay invoices
 };
 
 /** A 30-minute lesson slot the yard has opened, starting on the hour or half past. Booked once a horse owner takes it. */
@@ -238,7 +254,7 @@ export type Yard = {
 export type AppNotification = {
   id: string;
   userId: string;
-  kind: 'lessons' | 'vaccination' | 'request';
+  kind: 'lessons' | 'vaccination' | 'request' | 'payment';
   key: string; // stops the same reminder being sent twice
   title: string;
   body: string;

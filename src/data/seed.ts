@@ -102,6 +102,7 @@ export function seed(): DB {
       lessonPrice: 35,
       instructor: 'Harriet Ashby',
       lessonArena: 'Indoor arena',
+      payment: { accountName: 'Willowbrook Livery', sortCode: '40-12-34', accountNumber: '12345678' },
     },
     users: [
       { id: 'u_yard', role: 'yard', name: 'Harriet Ashby', email: 'harriet@willowbrook.example', phone: '07700 900100' },
@@ -113,6 +114,7 @@ export function seed(): DB {
         email: 'olivia@example.com',
         phone: '07700 900201',
         emergencyContact: 'Tom Bennett · 07700 900202',
+        emergency: { name: 'Tom Bennett', phone: '07700 900202', relation: 'Husband' },
       },
       {
         id: 'u_james',
@@ -121,6 +123,7 @@ export function seed(): DB {
         email: 'james@example.com',
         phone: '07700 900301',
         emergencyContact: 'Anna Carter · 07700 900302',
+        emergency: { name: 'Anna Carter', phone: '07700 900302', relation: 'Sister' },
       },
       {
         id: 'u_sophie',
@@ -129,6 +132,7 @@ export function seed(): DB {
         email: 'sophie@example.com',
         phone: '07700 900401',
         emergencyContact: 'Mark Lane · 07700 900402',
+        emergency: { name: 'Mark Lane', phone: '07700 900402', relation: 'Dad' },
       },
     ],
     horses: [
@@ -160,6 +164,7 @@ export function seed(): DB {
           notes: 'Feed AM first — she bangs the door.',
         },
         bedding: ['Shavings'],
+        emergency: { name: 'Kate Hughes', phone: '07700 900611', relation: 'Sharer', canAuthoriseVet: true },
         worming: { wec: true, lastWec: d(-40), wecResult: '50 epg', lastWormed: d(-180), wormer: 'Equest Pramox' },
         contacts: {
           vet: { name: 'Ashby Equine Vets', phone: '01530 412 800', practice: 'Dr Clare Holt' },
@@ -212,6 +217,7 @@ export function seed(): DB {
           notes: '',
         },
         bedding: ['Straw'],
+        emergency: { name: 'Tom Bennett', phone: '07700 900202', relation: 'Husband', canAuthoriseVet: true },
         worming: { wec: true, lastWec: d(-25), wecResult: '350 epg', lastWormed: d(-21), wormer: 'Panacur' },
         contacts: {
           vet: { name: 'Ashby Equine Vets', phone: '01530 412 800' },
@@ -258,6 +264,7 @@ export function seed(): DB {
         },
         bedding: ['Other'],
         beddingOther: 'Rubber matting, banked shavings',
+        emergency: { name: 'Anna Carter', phone: '07700 900302', relation: 'Sister' },
         worming: { wec: false, lastWormed: d(-60), wormer: 'Eqvalan Duo' },
         contacts: {
           vet: { name: 'Rossdales Equine', phone: '01638 577 754', practice: 'Mr Patel' },

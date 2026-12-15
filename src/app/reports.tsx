@@ -1,14 +1,14 @@
-import { Stack, router } from 'expo-router';
+import { Stack } from 'expo-router';
 import React, { useState } from 'react';
-import { Platform, Share, View } from 'react-native';
+import { Platform, Share, Text } from 'react-native';
 
 import { only } from '@/components/guards';
-import { Button, Card, Chips, ListItem, Pill, Screen, Section, Small, Spacer } from '@/components/ui';
+import { Button, Card, Chips, Row, Screen, Section, Small, Spacer } from '@/components/ui';
 import { useStore } from '@/data/store';
 import { BEDDINGS, FORAGES } from '@/data/types';
 import type { Horse } from '@/data/types';
 import { barnsOf, horseBarn } from '@/data/util';
-import { space } from '@/theme';
+import { colors, fonts, space } from '@/theme';
 
 type Group = { label: string; horses: Horse[]; detail: (h: Horse) => string };
 
@@ -18,8 +18,6 @@ function Reports() {
   const [barn, setBarn] = useState('All barns');
   const horses = db.horses.filter((h) => barn === 'All barns' || horseBarn(db, h) === barn);
   const ownerName = (h: Horse) => db.users.find((u) => u.id === h.ownerId)?.name ?? '';
-  const where = (h: Horse) => [horseBarn(db, h), db.stables.find((s) => s.id === h.stableId)?.name].filter(Boolean).join(' · ');
-
   const forage: Group[] = [
     ...FORAGES.map((f) => ({
       label: f,
@@ -91,49 +89,57 @@ function Reports() {
     }
   };
 
-  const renderGroups = (groups: Group[]) =>
-    groups
-      .filter((g) => g.label !== 'Not set' || g.horses.length > 0)
-      .map((g) => (
-        <View key={g.label} style={{ marginBottom: space.md }}>
-          <Card style={{ paddingVertical: 0 }}>
-            <ListItem
-              title={g.label}
-              subtitle={g.horses.length ? undefined : 'No horses'}
-              right={
-                <Pill
-                  tone={g.label === 'Not set' ? 'rose' : 'moss'}
-                  label={`${g.horses.length} ${g.horses.length === 1 ? 'horse' : 'horses'}`}
-                />
-              }
-              last={g.horses.length === 0}
-            />
-            {g.horses.map((h, i) => (
-              <ListItem
-                key={h.id}
-                last={i === g.horses.length - 1}
-                title={h.name}
-                subtitle={[where(h), ownerName(h), g.detail(h)].filter(Boolean).join(' · ')}
-                onPress={() => router.push(`/horse/${h.id}`)}
-              />
-            ))}
-          </Card>
-        </View>
-      ));
+  // Just the number of horses on each option.
+  const renderGroups = (groups: Group[], unset: string) => {
+    const shown = groups.filter((g) => g.label !== 'Not set');
+    const notSet = groups.find((g) => g.label === 'Not set')?.horses.length ?? 0;
+    return (
+      <>
+        <Card style={{ paddingVertical: 0 }}>
+          {shown.map((g, i) => (
+            <Row
+              key={g.label}
+              style={{
+                justifyContent: 'space-between',
+                paddingVertical: 14,
+                borderBottomWidth: i === shown.length - 1 ? 0 : 0.5,
+                borderBottomColor: colors.stone,
+              }}
+            >
+              <Text style={{ fontFamily: fonts.sansBold, fontSize: 15, color: colors.ink }}>{g.label}</Text>
+              <Text
+                accessibilityLabel={`${g.label}: ${g.horses.length}`}
+                style={{ fontFamily: fonts.serif, fontSize: 24, color: colors.forest }}
+              >
+                {g.horses.length}
+              </Text>
+            </Row>
+          ))}
+        </Card>
+        {notSet > 0 && (
+          <Small style={{ marginTop: 6 }}>
+            {notSet} {notSet === 1 ? 'horse has' : 'horses have'} no {unset} set.
+          </Small>
+        )}
+      </>
+    );
+  };
 
   return (
     <>
       <Stack.Screen options={{ title: 'Usage reports' }} />
       <Screen>
         <Small style={{ marginBottom: space.md }}>
-          What every horse is on, from their owners' feeding and bedding details. Use it to plan hay, haylage and bedding orders.
+          How many horses are on each, from their feeding and bedding details. Use it to plan hay, haylage and bedding orders.
         </Small>
         <Chips label="Barn" options={['All barns', ...barnsOf(db)]} value={barn} onChange={setBarn} />
         <Section title="Hay & haylage">
-          {renderGroups(forage)}
-          {both > 0 && <Small>{both === 1 ? '1 horse is' : `${both} horses are`} on both hay and haylage.</Small>}
+          {renderGroups(forage, 'hay or haylage')}
+          {both > 0 && (
+            <Small style={{ marginTop: 6 }}>{both === 1 ? '1 horse is' : `${both} horses are`} on both hay and haylage.</Small>
+          )}
         </Section>
-        <Section title="Bedding">{renderGroups(bedding)}</Section>
+        <Section title="Bedding">{renderGroups(bedding, 'bedding')}</Section>
         <Button variant="secondary" icon="download" label="Export as spreadsheet (CSV)" onPress={exportCsv} />
         <Spacer h={space.xl} />
       </Screen>

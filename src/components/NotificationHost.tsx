@@ -141,7 +141,11 @@ export function NotificationHost() {
           width: '100%',
         }}
       >
-        <Icon name={banner.kind === 'vaccination' ? 'shield' : 'user-check'} color={colors.cream} size={20} />
+        <Icon
+          name={banner.kind === 'vaccination' ? 'shield' : banner.kind === 'payment' ? 'credit-card' : 'user-check'}
+          color={colors.cream}
+          size={20}
+        />
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: fonts.sansBold, fontSize: 13, color: colors.cream }}>{banner.title}</Text>
           <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.cream, opacity: 0.85 }}>{banner.body}</Text>

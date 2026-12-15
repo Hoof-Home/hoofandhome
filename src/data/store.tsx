@@ -87,6 +87,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               const sample = seed().horses;
               for (const h of parsed.horses) h.worming ??= sample.find((y) => y.id === h.id)?.worming ?? { wec: false };
             }
+            // Emergency contacts became name and number, for owners and for each horse.
+            {
+              const sample = seed();
+              for (const u of parsed.users) {
+                if (!u.emergency && u.emergencyContact) {
+                  const [name, phone = ''] = u.emergencyContact.split('·').map((x) => x.trim());
+                  u.emergency = { name, phone };
+                }
+              }
+              for (const h of parsed.horses) h.emergency ??= sample.horses.find((y) => y.id === h.id)?.emergency;
+              parsed.yard.payment ??= sample.yard.payment;
+            }
             // Tack notes became a peg number: sample horses pick up their sample peg.
             {
               const sample = seed().horses;

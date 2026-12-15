@@ -53,6 +53,12 @@ export function setStableCount(d: DB, barn: string, count: number): string[] {
   return [];
 }
 
+/** An emergency contact in a line: "Tom Bennett (Husband) · 07700 900202". */
+export function emergencyLabel(e?: { name: string; phone: string; relation?: string }, legacy?: string): string {
+  if (!e?.name && !e?.phone) return legacy ?? '';
+  return [`${e.name}${e.relation ? ` (${e.relation})` : ''}`, e.phone].filter(Boolean).join(' · ');
+}
+
 export function uid(prefix = 'id'): string {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }

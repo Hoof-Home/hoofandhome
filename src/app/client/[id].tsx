@@ -3,7 +3,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { BalanceCard, HorseCard, LedgerList } from '@/components/shared';
 import { Button, Card, Empty, KeyValue, Row, Screen, Section, Spacer } from '@/components/ui';
 import { useStore } from '@/data/store';
-import { balance } from '@/data/util';
+import { balance, emergencyLabel } from '@/data/util';
 import { space } from '@/theme';
 import { only } from '@/components/guards';
 import { on } from '@/data/features';
@@ -43,7 +43,7 @@ function Client() {
           <Card style={{ paddingVertical: 4 }}>
             <KeyValue label="Mobile" value={owner.phone} />
             <KeyValue label="Email" value={owner.email} />
-            <KeyValue label="Emergency" value={owner.emergencyContact} last />
+            <KeyValue label="Emergency" value={emergencyLabel(owner.emergency, owner.emergencyContact)} last />
           </Card>
         </Section>
         <Section title="Horses">
